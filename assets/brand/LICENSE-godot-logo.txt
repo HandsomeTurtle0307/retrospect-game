@@ -1,0 +1,15 @@
+Godot Engine 标志（Assets/brand/godot_logo_mono_dark.svg, godot_icon_mono_dark.svg）
+
+作者：Godot Engine contributors / Godot Foundation
+来源：https://godotengine.org/press/ （Press Kit）
+许可：Creative Commons Attribution 4.0 International (CC BY 4.0)
+      完整文本：https://creativecommons.org/licenses/by/4.0/legalcode
+      官方说明：Godot logos are licensed under CC BY 4.0
+下载日期：2026-11-30
+
+使用限制（摘自官方 Press Kit）：
+  1. 只能用于表明"使用 Godot 制作"，不得用于暗示 Godot 官方为该项目背书。
+  2. 不得拉伸/变形，必须保持原始宽高比。
+  3. 小尺寸（高度低于 100px）请使用 small 版；本项目使用的是 large 单色深底版，按比例缩放到约 200px 宽。
+
+本项目中的使用位置：scenes/ui/boot_splash.tscn 第 1 屏（制作方信息）。

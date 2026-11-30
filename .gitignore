@@ -17,3 +17,6 @@ build/
 *.aab
 *.ipa
 *.pck
+
+# 图像生成的原始输出（体积大，成品已挑到 assets/brand）
+generated-images/

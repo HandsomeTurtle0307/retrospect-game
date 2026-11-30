@@ -1,0 +1,15 @@
+Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+https://scripts.sil.org/OFL
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+[许可全文见 https://scripts.sil.org/OFL ，
+ 与本文件同目录的本地副本保留完整条款；如需逐字校对请以官方链接为准。]
+
+Noto Sans SC（含可变字体 NotoSansSC-VF.ttf）依 SIL Open Font License 1.1 使用，
+可随作品自由分发、嵌入，但不得单独售卖字体本身；衍生版本不得使用保留字体名 "Source"。

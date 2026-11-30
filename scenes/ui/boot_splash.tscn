@@ -1,0 +1,309 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/boot_splash.gd" id="1_script"]
+[ext_resource type="Shader" path="res://shaders/menu_bg.gdshader" id="2_bg"]
+[ext_resource type="Theme" path="res://themes/ui_theme.tres" id="3_theme"]
+[ext_resource type="Texture2D" path="res://assets/brand/godot_logo_mono_dark.svg" id="4_godot"]
+[ext_resource type="Texture2D" path="res://assets/brand/github_mark.svg" id="5_github"]
+[ext_resource type="FontFile" path="res://assets/fonts/NotoSansSC-Bold.otf" id="6_bold"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_bg"]
+shader = ExtResource("2_bg")
+
+[node name="BootSplash" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("3_theme")
+script = ExtResource("1_script")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+material = SubResource("ShaderMaterial_bg")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Screens" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="S0" type="MarginContainer" parent="Screens"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Stack" type="VBoxContainer" parent="Screens/S0"]
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+theme_override_constants/separation = 26
+alignment = 1
+
+[node name="Mark" type="Label" parent="Screens/S0/Stack"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.925, 0.905, 0.862, 1)
+theme_override_font_sizes/font_size = 104
+theme_override_fonts/font = ExtResource("6_bold")
+text = "回视"
+horizontal_alignment = 1
+
+[node name="Rule" type="ColorRect" parent="Screens/S0/Stack"]
+custom_minimum_size = Vector2(196, 2)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+color = Color(0.7, 0.66, 0.58, 0.38)
+
+[node name="Latin" type="Label" parent="Screens/S0/Stack"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6, 0.58, 0.54, 1)
+theme_override_font_sizes/font_size = 17
+text = "R E T R O S P E C T"
+horizontal_alignment = 1
+
+[node name="S1" type="Control" parent="Screens"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="GodotLogo" type="TextureRect" parent="Screens/S1"]
+size = Vector2(340, 138)
+texture = ExtResource("4_godot")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Rule" type="ColorRect" parent="Screens/S1"]
+size = Vector2(1, 92)
+mouse_filter = 2
+color = Color(0.68, 0.64, 0.56, 0.26)
+
+[node name="GithubMark" type="TextureRect" parent="Screens/S1"]
+size = Vector2(92, 92)
+texture = ExtResource("5_github")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="GithubRepo" type="Label" parent="Screens/S1"]
+offset_right = 200.0
+offset_bottom = 26.0
+theme_override_colors/font_color = Color(0.55, 0.532, 0.494, 1)
+theme_override_font_sizes/font_size = 14
+text = "retrospect-game"
+horizontal_alignment = 1
+
+[node name="Credit" type="Label" parent="Screens/S1"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -300.0
+offset_top = -102.0
+offset_right = 300.0
+offset_bottom = -76.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.47, 0.455, 0.425, 1)
+theme_override_font_sizes/font_size = 12
+text = "Godot 标志 © Godot Foundation　·　依 CC BY 4.0 使用"
+horizontal_alignment = 1
+
+[node name="GithubWord" type="Label" parent="Screens/S1"]
+theme_override_colors/font_color = Color(0.96, 0.94, 0.9, 1)
+theme_override_font_sizes/font_size = 32
+theme_override_fonts/font = ExtResource("6_bold")
+text = "GitHub"
+
+[node name="LicenseNote" type="Label" parent="Screens/S1"]
+layout_mode = 1
+anchors_preset = 0
+offset_left = 64.0
+offset_top = 42.0
+offset_right = 464.0
+offset_bottom = 66.0
+theme_override_colors/font_color = Color(0.42, 0.408, 0.38, 1)
+theme_override_font_sizes/font_size = 13
+text = "本作以 GNU GPL v3.0 发布"
+
+
+[node name="S3" type="MarginContainer" parent="Screens"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Stack" type="VBoxContainer" parent="Screens/S3"]
+custom_minimum_size = Vector2(900, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="Label" type="Label" parent="Screens/S3/Stack"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.56, 0.52, 0.455, 1)
+theme_override_font_sizes/font_size = 13
+text = "C O N T E N T   A D V I S O R Y"
+horizontal_alignment = 1
+
+[node name="Title" type="Label" parent="Screens/S3/Stack"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.925, 0.905, 0.862, 1)
+theme_override_font_sizes/font_size = 44
+theme_override_fonts/font = ExtResource("6_bold")
+text = "内容提示"
+horizontal_alignment = 1
+
+[node name="Body" type="Label" parent="Screens/S3/Stack"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.742, 0.7, 1)
+theme_override_font_sizes/font_size = 21
+theme_override_constants/line_spacing = 12
+text = "本作包含与心理疾病相关的暗黑情节，可能涉及自伤、发作与血腥元素的表现。"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="IntentA" type="Label" parent="Screens/S3/Stack"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.702, 0.662, 1)
+theme_override_font_sizes/font_size = 21
+theme_override_constants/line_spacing = 12
+text = "这些内容用于呈现患者的真实状态，而非渲染或倡导。"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="IntentB" type="Label" parent="Screens/S3/Stack"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.702, 0.662, 1)
+theme_override_font_sizes/font_size = 21
+theme_override_constants/line_spacing = 12
+text = "本作无意冒犯任何正在经历心理疾病的人——作者本人也是其中之一。"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Caution" type="Label" parent="Screens/S3/Stack"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.702, 0.662, 1)
+theme_override_font_sizes/font_size = 21
+theme_override_constants/line_spacing = 12
+text = "如感到不适，请谨慎游玩，并随时离开。暂停与存档，永远是你的权利。"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Divider" type="ColorRect" parent="Screens/S3/Stack"]
+custom_minimum_size = Vector2(900, 1)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+color = Color(0.62, 0.58, 0.5, 0.16)
+
+[node name="Epilepsy" type="Label" parent="Screens/S3/Stack"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.52, 0.5, 0.462, 1)
+theme_override_font_sizes/font_size = 16
+theme_override_constants/line_spacing = 8
+text = "光敏性癫痫警告：画面可能包含闪烁、高对比与快速变化的光效。有相关病史者请谨慎游玩。"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Divider2" type="ColorRect" parent="Screens/S3/Stack"]
+custom_minimum_size = Vector2(900, 1)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+color = Color(0.62, 0.58, 0.5, 0.12)
+
+[node name="AISpacer" type="Control" parent="Screens/S3/Stack"]
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+
+[node name="AINotice" type="Label" parent="Screens/S3/Stack"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.58, 0.562, 0.53, 1)
+theme_override_font_sizes/font_size = 16
+theme_override_constants/line_spacing = 8
+text = "本作部分视觉与音频素材由 AI 生成或程序合成。"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="AIContact" type="Label" parent="Screens/S3/Stack"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.58, 0.562, 0.53, 1)
+theme_override_font_sizes/font_size = 16
+theme_override_constants/line_spacing = 8
+text = "若你认为其中内容侵犯了你的权益，请在 GitHub Issues 中联系作者，我会及时处理。"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Progress" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -66.0
+offset_top = -64.0
+offset_right = 66.0
+offset_bottom = -61.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/separation = 9
+
+[node name="Dash0" type="ColorRect" parent="Progress"]
+custom_minimum_size = Vector2(38, 3)
+layout_mode = 2
+color = Color(0.9, 0.88, 0.84, 1)
+
+[node name="Dash1" type="ColorRect" parent="Progress"]
+custom_minimum_size = Vector2(38, 3)
+layout_mode = 2
+color = Color(0.9, 0.88, 0.84, 0.2)
+
+[node name="Dash2" type="ColorRect" parent="Progress"]
+custom_minimum_size = Vector2(38, 3)
+layout_mode = 2
+color = Color(0.9, 0.88, 0.84, 0.2)
+
+[node name="Hint" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -220.0
+offset_top = -62.0
+offset_right = -46.0
+offset_bottom = -36.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.46, 0.445, 0.418, 1)
+theme_override_font_sizes/font_size = 14
+text = "按任意键跳过本页"
+horizontal_alignment = 2
