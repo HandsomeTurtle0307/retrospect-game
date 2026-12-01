@@ -5,16 +5,17 @@ extends CharacterBody3D
 ##
 ## 视高的依据（不拍脑袋）：
 ##   Minecraft 1.62/1.80 = 0.90，Source 64u/73u = 0.877 → 业界收敛在 0.885 × 身高。
-##   主角按普通人 1.72m → 眼高 1.52m。
+##   主角按普通人 1.72m → 感知眼高 1.52m；场景整体在 OBJ_SCALE(1.5) 缩放空间里，
+##   故实际眼高 = 1.52 × 1.5 = 2.28m —— 感知比例与设计空间完全一致。
 ##   交叉验证：眼/门顶 2.05 = 0.74（现实约 0.76），眼/天花 2.8 = 0.543（业界 0.50~0.54）。
 ##   FOV 不在这里定死，读 GameSettings.fov（设置页可调）。
 
-const WALK_SPEED := 1.9
+const WALK_SPEED := 2.85
 const ACCEL := 9.0
 const MOUSE_SENS := 0.0022
 const PITCH_LIMIT := 82.0
 const BOB_SPEED := 7.0
-const BOB_HEIGHT := 0.018
+const BOB_HEIGHT := 0.027
 
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D

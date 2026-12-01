@@ -3,15 +3,15 @@ extends SceneTree
 ## 用法：godot --path . --script tools/shot_room.gd
 
 const SHOTS := [
-	{"name": "entry", "pos": Vector3(7.050, 1.60, 12.325), "target": Vector3(7.050, 1.35, 8.060)},
-	{"name": "living", "pos": Vector3(6.600, 1.60, 7.515), "target": Vector3(9.900, 1.15, 11.780)},
-	{"name": "master", "pos": Vector3(4.800, 1.60, 8.680), "target": Vector3(1.650, 1.20, 11.780)},
-	{"name": "second", "pos": Vector3(4.800, 1.60, 4.495), "target": Vector3(1.500, 1.20, 1.085)},
-	{"name": "kitchen", "pos": Vector3(12.150, 1.60, 7.595), "target": Vector3(15.000, 1.15, 4.340)},
-	{"name": "bath", "pos": Vector3(7.20, 1.60, 4.60), "target": Vector3(5.90, 1.00, 2.20)},
-	{"name": "storage", "pos": Vector3(14.100, 1.60, 3.100), "target": Vector3(13.800, 1.00, 0.930)},
-	{"name": "debug_se", "pos": Vector3(8.80, 1.60, 11.90), "target": Vector3(15.00, 1.30, 11.00)},
-	{"name": "corridor", "pos": Vector3(10.500, 1.60, 5.965), "target": Vector3(5.850, 1.45, 5.965)},
+	{"name": "entry", "pos": Vector3(7.050, 2.40, 12.325), "target": Vector3(7.050, 2.03, 8.060)},
+	{"name": "living", "pos": Vector3(6.600, 2.40, 7.515), "target": Vector3(9.900, 1.72, 11.780)},
+	{"name": "master", "pos": Vector3(4.800, 2.40, 8.680), "target": Vector3(1.650, 1.80, 11.780)},
+	{"name": "second", "pos": Vector3(4.800, 2.40, 4.495), "target": Vector3(1.500, 1.80, 1.085)},
+	{"name": "kitchen", "pos": Vector3(12.150, 2.40, 7.595), "target": Vector3(15.000, 1.72, 4.340)},
+	{"name": "bath", "pos": Vector3(7.200, 2.40, 4.600), "target": Vector3(5.900, 1.50, 2.200)},
+	{"name": "storage", "pos": Vector3(14.100, 2.40, 3.100), "target": Vector3(13.800, 1.50, 0.930)},
+	{"name": "debug_se", "pos": Vector3(8.800, 2.40, 11.900), "target": Vector3(15.000, 1.95, 11.000)},
+	{"name": "corridor", "pos": Vector3(10.500, 2.40, 5.965), "target": Vector3(5.850, 2.17, 5.965)},
 ]
 
 func _initialize() -> void:

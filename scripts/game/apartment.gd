@@ -1,7 +1,7 @@
 extends Node3D
 ## 家：两室两厅一厨一卫 + 家政间 + 储藏间。设计基准 10.8 × 8.4 m（约 95㎡），
 ## 经 PLAN_SCALE_X 1.5 × PLAN_SCALE_Z 1.55 扩张后地块 16.2 × 13.0 m（约 211㎡）；
-## 门统一加宽到 1.2m（入户 1.3m）、门高 2.2m、层高 3.3m；窗保持台 0.9 / 顶 2.35。
+## 感知尺寸：门 1.2m 宽（入户 1.3）、门高 2.2、层高 3.3、窗台 0.9/顶 2.35（实际值 = 感知值 × OBJ_SCALE）。
 ##
 ## 尺寸参考真实 89~95㎡ 两居的户型图（房天下、网易样板间等公开资料）：
 ##   客厅开间 3.6~4.0m，主卧 3.6×4.0m，次卧 3.6×3.3m，
@@ -16,20 +16,23 @@ extends Node3D
 ##   2. 门套四边包住洞口；门扇挂在合页枢轴上转 90°，比"贴一块板"可信；
 ##   3. 窗 = 窗台墙 + 窗楣 + 玻璃 + 窗框，不是通到顶的白洞。
 
-const WALL_H := 3.3
-const WALL_T := 0.12
-const DOOR_H := 2.2
-const OPEN_HEAD := 2.5  # 通口顶高：比门高，减少"大梁"感
-const WIN_SILL := 0.9
-const WIN_HEAD := 2.35
-const SKIRT_H := 0.09
-const SKIRT_OUT := 0.026
+const WALL_H := 4.95
+const WALL_T := 0.18
+const DOOR_H := 3.3
+const OPEN_HEAD := 3.75  # 通口顶高：比门高，减少"大梁"感
+const WIN_SILL := 1.35
+const WIN_HEAD := 3.525
+const SKIRT_H := 0.135
+const SKIRT_OUT := 0.039
 const EPS := 0.001
 
 # 平面扩张系数：房间/墙/走廊整体放大，但门窗宽度与层高保持真实尺寸不变。
 # 1.3 → 地块 10.8×8.4 变为 14.0×10.9（建面约 95 → 153㎡）。改这一个数即可整体缩放。
 const PLAN_SCALE_X := 1.5  # 东西增宽（龟龟：整体都增宽，补偿门/走廊加宽占掉的房间）
 const PLAN_SCALE_Z := 1.55 # 南北总系数（1.3 × 1.1 拉长）
+# 物件统一缩放：家具/门高/层高/摄像机全部随平面走，保证"感知比例"一致。
+# 感知尺寸 = 实际尺寸 / OBJ_SCALE（龟龟调的数值都在感知空间里）
+const OBJ_SCALE := PLAN_SCALE_X
 
 # 地块：x 0~10.8（东西），z 0~8.4（南北），z=8.4 是入户门所在的南墙
 const ROOMS := [
@@ -118,7 +121,7 @@ func _ready() -> void:
 # ---------------- 材质 ----------------
 
 func _make_materials() -> void:
-	_mat_wall = _pbr2("Plaster003", Color(0.93, 0.89, 0.82), 0.4, 0.45)
+	_mat_wall = _pbr2("Plaster003", Color(0.93, 0.89, 0.82), 0.3, 0.3)
 	_mat_floor = _pbr2("WoodFloor051", Color(0.82, 0.76, 0.70), 0.55, 0.7)
 	_mat_tile = _pbr2("Tiles141", Color(0.93, 0.92, 0.90), 0.7, 0.6)
 	_mat_kitchen_tile = _pbr2("Tiles138", Color(0.9, 0.89, 0.86), 0.6, 0.6)
@@ -346,7 +349,7 @@ func _build_wall_piece(from: Vector2, dir: Vector2, s0: float, s1: float,
 func _build_casing(from: Vector2, dir: Vector2, a: float, b: float,
 		door_h: float, horizontal: bool) -> void:
 	# 门套：只留两侧竖条（精简构件），比墙面略凸
-	var jamb := 0.04
+	var jamb := 0.04 * OBJ_SCALE
 	var depth := WALL_T + 0.02
 	var p0: Vector2 = from + dir * a
 	var p1: Vector2 = from + dir * b
@@ -369,8 +372,8 @@ func _build_door_leaf(from: Vector2, dir: Vector2, a: float, b: float,
 		swing: int, horizontal: bool, hinge_end: int = 1) -> void:
 	# 门扇打开后平靠在门洞旁的墙上（真实开门的常态），不再竖在门洞里挡视线。
 	# hinge_end = 1 铰链在起点端（门扇往 -dir 倒）；-1 在终点端（往 +dir 倒）。
-	var leaf_w: float = (b - a) - 0.03
-	var leaf_h := DOOR_H - 0.03
+	var leaf_w: float = (b - a) - 0.03 * OBJ_SCALE
+	var leaf_h := DOOR_H - 0.03 * OBJ_SCALE
 	var hinge_t := b if hinge_end == -1 else a
 	var hinge: Vector2 = from + dir * hinge_t
 
@@ -388,7 +391,7 @@ func _build_door_leaf(from: Vector2, dir: Vector2, a: float, b: float,
 	add_child(pivot)
 
 	var mesh := BoxMesh.new()
-	mesh.size = Vector3(leaf_w, leaf_h, 0.04)
+	mesh.size = Vector3(leaf_w, leaf_h, 0.04 * OBJ_SCALE)
 	var leaf := MeshInstance3D.new()
 	leaf.name = "door_leaf"
 	leaf.mesh = mesh
@@ -408,10 +411,10 @@ func _build_door_leaf(from: Vector2, dir: Vector2, a: float, b: float,
 	# 把手：装在门扇外侧靠边缘
 	var handle := MeshInstance3D.new()
 	var handle_mesh := BoxMesh.new()
-	handle_mesh.size = Vector3(0.05, 0.05, 0.12)
+	handle_mesh.size = Vector3(0.05, 0.05, 0.12) * OBJ_SCALE
 	handle.mesh = handle_mesh
 	handle.material_override = _mat_metal
-	handle.position = Vector3(leaf_w * 0.5 - 0.09, 0.0, 0.055)
+	handle.position = Vector3(leaf_w * 0.5 - 0.09 * OBJ_SCALE, 0.0, 0.055 * OBJ_SCALE)
 	leaf.add_child(handle)
 
 
@@ -425,14 +428,14 @@ func _build_window(from: Vector2, dir: Vector2, a: float, b: float, horizontal: 
 
 	if horizontal:
 		_add_box("win_glass", Vector3(mid.x, mid_y, mid.y),
-			Vector3(width, glass_h, 0.03), _mat_glass, false)
-		_add_box("win_sill", Vector3(mid.x, WIN_SILL + 0.02, mid.y),
-			Vector3(width + 0.16, 0.05, WALL_T + 0.18), _mat_white, false)
+			Vector3(width, glass_h, 0.03 * OBJ_SCALE), _mat_glass, false)
+		_add_box("win_sill", Vector3(mid.x, WIN_SILL + 0.02 * OBJ_SCALE, mid.y),
+			Vector3(width + 0.16 * OBJ_SCALE, 0.05 * OBJ_SCALE, WALL_T + 0.18 * OBJ_SCALE), _mat_white, false)
 	else:
 		_add_box("win_glass", Vector3(mid.x, mid_y, mid.y),
-			Vector3(0.03, glass_h, width), _mat_glass, false)
-		_add_box("win_sill", Vector3(mid.x, WIN_SILL + 0.02, mid.y),
-			Vector3(WALL_T + 0.18, 0.05, width + 0.16), _mat_white, false)
+			Vector3(0.03 * OBJ_SCALE, glass_h, width), _mat_glass, false)
+		_add_box("win_sill", Vector3(mid.x, WIN_SILL + 0.02 * OBJ_SCALE, mid.y),
+			Vector3(WALL_T + 0.18 * OBJ_SCALE, 0.05 * OBJ_SCALE, width + 0.16 * OBJ_SCALE), _mat_white, false)
 
 
 # ---------------- 灯光 ----------------
@@ -460,13 +463,13 @@ func _build_lights() -> void:
 		add_child(light)
 
 		var shade := CylinderMesh.new()
-		shade.top_radius = 0.17
-		shade.bottom_radius = 0.19
-		shade.height = 0.1
+		shade.top_radius = 0.17 * OBJ_SCALE
+		shade.bottom_radius = 0.19 * OBJ_SCALE
+		shade.height = 0.1 * OBJ_SCALE
 		var shade_node := MeshInstance3D.new()
 		shade_node.mesh = shade
 		shade_node.material_override = _mat_lamp
-		shade_node.position = at + Vector3(0, 0.16, 0)
+		shade_node.position = at + Vector3(0, 0.16 * OBJ_SCALE, 0)
 		shade_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(shade_node)
 
@@ -518,6 +521,7 @@ func _furn_holder(name: String, x: float, z: float, rot_y: float) -> Node3D:
 	holder.name = name
 	holder.rotation.y = deg_to_rad(rot_y)
 	holder.position = _fp(x, z)
+	holder.scale = Vector3.ONE * OBJ_SCALE
 	add_child(holder)
 	return holder
 
@@ -566,6 +570,7 @@ func _place_model(rel_path: String, x: float, z: float, rot_y: float = 0.0) -> N
 	holder.add_child(body)
 	holder.rotation.y = deg_to_rad(rot)
 	holder.position = _fp(x, z)
+	holder.scale = Vector3.ONE * OBJ_SCALE
 	add_child(holder)
 	return holder
 
@@ -731,7 +736,7 @@ func _build_furniture() -> void:
 	_build_counter("kitchen_n", 8.1, 2.52, 0, 1.4)
 	_build_counter("kitchen_w", 7.72, 3.8, 90, 3.2)
 	_build_counter("kitchen_e", 10.48, 3.9, 90, 2.4)
-	_add_box("fridge", _fp(10.42, 2.42) + Vector3(0, 0.9, 0), Vector3(0.7, 1.8, 0.7), _mat_metal, true)
+	_add_box("fridge", Vector3(0, 0.9, 0), Vector3(0.7, 1.8, 0.7), _mat_metal, true, _furn_holder("fridge", 10.42, 2.42, 0))
 	_add_box("stove", Vector3(0, 0.96, 0), Vector3(0.55, 0.03, 0.5), _mat_screen, false, _furn_holder("kitchen_stove", 7.75, 3.3, 90))
 	_add_box("sink_basin", Vector3(0, 0.95, 0), Vector3(0.5, 0.04, 0.4), _mat_screen, false, _furn_holder("kitchen_sink", 10.45, 3.6, 90))
 
