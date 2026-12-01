@@ -11,6 +11,8 @@ const SHOTS := [
 	{"name": "bath", "pos": Vector3(9.600, 2.40, 6.084), "target": Vector3(7.867, 1.50, 2.910)},
 	{"name": "storage", "pos": Vector3(18.800, 2.40, 4.100), "target": Vector3(18.400, 1.50, 1.230)},
 	{"name": "debug_se", "pos": Vector3(11.733, 2.40, 15.739), "target": Vector3(20.000, 1.95, 14.548)},
+	{"name": "debug_top", "pos": Vector3(-6.00, 20.00, -6.00), "target": Vector3(10.80, 0.00, 9.00)},
+	{"name": "debug_entry", "pos": Vector3(19.60, 2.40, 17.60), "target": Vector3(20.80, 1.40, 19.40)},
 	{"name": "corridor", "pos": Vector3(14.000, 2.40, 7.889), "target": Vector3(7.800, 2.17, 7.889)},
 ]
 
@@ -20,6 +22,14 @@ func _initialize() -> void:
 func _run() -> void:
 	var scene: Node = load("res://scenes/world/room.tscn").instantiate()
 	root.add_child(scene)
+	for _i in 20:
+		await process_frame
+
+	# 俯瞰调试：隐藏天花与灯罩（_ready 延迟一帧，必须 await 后执行）
+	for room_entry in scene.ROOMS:
+		var cnode := scene.get_node_or_null("ceiling_" + str(room_entry["name"])) as MeshInstance3D
+		if cnode != null:
+			cnode.visible = false
 	for _i in 20:
 		await process_frame
 

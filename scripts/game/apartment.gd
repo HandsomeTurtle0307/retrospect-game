@@ -43,6 +43,7 @@ const ROOMS := [
 	{"name": "master", "rect": Rect2(0.0, 4.7, 3.6, 3.7)},
 	{"name": "living", "rect": Rect2(3.6, 4.7, 3.8, 3.7)},
 	{"name": "dining", "rect": Rect2(7.4, 5.4, 3.4, 3.0)},
+	{"name": "entry", "rect": Rect2(8.5, 8.4, 2.9, 1.3)},   # 门斗式玄关（外凸）
 	{"name": "kitchen", "rect": Rect2(7.4, 2.2, 3.4, 3.2)},
 	{"name": "storage", "rect": Rect2(7.4, 0.0, 3.4, 2.2)},
 ]
@@ -90,6 +91,12 @@ const WALLS := [
 		{"type": "door", "at": [0.35, 1.55], "swing": -1, "hinge": -1}]},
 	{"from": Vector2(7.4, 2.2), "to": Vector2(10.8, 2.2), "openings": [
 		{"type": "door", "at": [1.4, 2.6], "swing": 1}]},            # 储藏间门（从厨房进）
+
+	# ---- 门斗玄关（南墙外凸小盒）----
+	{"from": Vector2(8.5, 8.4), "to": Vector2(8.5, 9.7), "openings": []},
+	{"from": Vector2(11.4, 8.4), "to": Vector2(11.4, 9.7), "openings": []},
+	{"from": Vector2(8.5, 9.7), "to": Vector2(11.4, 9.7), "openings": [
+		{"type": "door", "at": [1.3, 2.6], "swing": -1}]},           # 入户门（门扇平靠西墙）
 ]
 
 var _mat_wall: StandardMaterial3D
@@ -449,6 +456,7 @@ func _build_lights() -> void:
 		"kitchen": Vector3(9.1, WALL_H - 0.2, 3.8),
 		"corridor": Vector3(5.4, WALL_H - 0.2, 3.9),
 		"corridor_w": Vector3(1.8, WALL_H - 0.2, 3.9),
+		"entry": Vector3(9.9, WALL_H - 0.2, 9.0),
 		"bath": Vector3(5.5, WALL_H - 0.2, 2.15),
 	}
 	for key in spots:
@@ -723,7 +731,7 @@ func _build_furniture() -> void:
 	_place_model("Sofa_01", 6.65, 6.5, 270)
 	_place_model("coffee_table_round_01", 5.55, 6.5, 0)
 	_place_model("ArmChair_01", 6.6, 5.35, 225)
-	_build_shoe_cabinet(6.35, 8.15, 180)
+	_build_shoe_cabinet(8.68, 9.05, 90)
 
 	# 餐厅：木桌 + 四把椅子
 	_place_model("WoodenTable_01", 9.1, 6.9, 0)
