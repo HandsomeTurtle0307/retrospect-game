@@ -55,7 +55,7 @@ const WALLS := [
 		{"type": "window", "at": [1.7, 3.5]},
 		{"type": "window", "at": [8.2, 9.8]}]},
 	{"from": Vector2(0, 8.4), "to": Vector2(10.8, 8.4), "openings": [
-		{"type": "door", "at": [4.2, 5.2], "swing": -1, "hinge": -1}]},
+		{"type": "open", "at": [9.4, 10.7]}]},  # 通往玄关的门斗通道
 	{"from": Vector2(0, 0), "to": Vector2(0, 8.4), "openings": [
 		{"type": "window", "at": [6.0, 7.6]}]},
 	{"from": Vector2(10.8, 0), "to": Vector2(10.8, 8.4), "openings": [
@@ -94,9 +94,10 @@ const WALLS := [
 
 	# ---- 门斗玄关（南墙外凸小盒）----
 	{"from": Vector2(8.5, 8.4), "to": Vector2(8.5, 9.7), "openings": []},
+	{"from": Vector2(10.8, 8.4), "to": Vector2(11.4, 8.4), "openings": []},  # 封东北角（玄关超出地块的部分）
 	{"from": Vector2(11.4, 8.4), "to": Vector2(11.4, 9.7), "openings": []},
 	{"from": Vector2(8.5, 9.7), "to": Vector2(11.4, 9.7), "openings": [
-		{"type": "door", "at": [1.3, 2.6], "swing": -1}]},           # 入户门（门扇平靠西墙）
+		{"type": "door", "at": [1.3, 2.6], "swing": -1, "closed": true}]},  # 入户门（关闭：门外是世界未做的虚空）
 ]
 
 var _mat_wall: StandardMaterial3D
@@ -304,7 +305,7 @@ func _build_wall(wall: Dictionary) -> void:
 			_build_wall_piece(from, dir, a, b, WALL_H - DOOR_H, DOOR_H, horizontal)
 			_build_casing(from, dir, a, b, DOOR_H, horizontal)
 			_build_door_leaf(from, dir, a, b, int(opening.get("swing", 1)), horizontal, \
-			int(opening.get("hinge", 1)))
+			int(opening.get("hinge", 1)), bool(opening.get("closed", false)))
 		else:  # open：只留上方墙体，不做门套不做门扇
 			_build_wall_piece(from, dir, a, b, WALL_H - OPEN_HEAD, OPEN_HEAD, horizontal)
 
@@ -323,13 +324,9 @@ func _scaled_openings(wall: Dictionary, sfrom: Vector2, sto: Vector2) -> Array:
 		var a: float = op["at"][0] * factor
 		var b: float = op["at"][1] * factor
 		var kind: String = op.get("type", "door")
-		if kind == "door" or kind == "window":
-			var w := float(op["at"][1]) - float(op["at"][0])
-			var c := (a + b) * 0.5
-			a = c - w * 0.5
-			b = c + w * 0.5
+		# 门/窗宽度随墙段缩放（感知尺寸 = 设计值 × PLAN_SCALE / OBJ_SCALE）
 		out.append({"type": kind, "at": [a, b], "swing": int(op.get("swing", 1)),
-			"hinge": int(op.get("hinge", 1))})
+			"hinge": int(op.get("hinge", 1)), "closed": bool(op.get("closed", false))})
 	return out
 
 
@@ -376,9 +373,24 @@ func _build_casing(from: Vector2, dir: Vector2, a: float, b: float,
 
 
 func _build_door_leaf(from: Vector2, dir: Vector2, a: float, b: float,
-		swing: int, horizontal: bool, hinge_end: int = 1) -> void:
-	# 门扇打开后平靠在门洞旁的墙上（真实开门的常态），不再竖在门洞里挡视线。
-	# hinge_end = 1 铰链在起点端（门扇往 -dir 倒）；-1 在终点端（往 +dir 倒）。
+		swing: int, horizontal: bool, hinge_end: int = 1, closed: bool = false) -> void:
+	# closed=true：入户门关上——一块嵌在门洞里的门板（门外是世界未做的虚空）。
+	if closed:
+		var width: float = b - a
+		var mid: Vector2 = from + dir * ((a + b) * 0.5)
+		var cpos := Vector3(mid.x, (DOOR_H - 0.03 * OBJ_SCALE) * 0.5, mid.y)
+		var csize := Vector3(width, DOOR_H - 0.06 * OBJ_SCALE, 0.06 * OBJ_SCALE) \
+			if horizontal else Vector3(0.06 * OBJ_SCALE, DOOR_H - 0.06 * OBJ_SCALE, width)
+		_add_box("front_door", cpos, csize, _mat_wood, true)
+		var hpos := cpos + (Vector3(width * 0.5 - 0.12 * OBJ_SCALE, -0.1 * OBJ_SCALE,
+			(0.09 * OBJ_SCALE) * (1.0 if swing == -1 else -1.0)) if horizontal \
+			else Vector3((0.09 * OBJ_SCALE) * (1.0 if swing == -1 else -1.0), -0.1 * OBJ_SCALE,
+			width * 0.5 - 0.12 * OBJ_SCALE))
+		_add_box("front_handle", hpos, Vector3(0.05, 0.05, 0.12) * OBJ_SCALE \
+			if horizontal else Vector3(0.12, 0.05, 0.05) * OBJ_SCALE, _mat_metal, false)
+		return
+	# 以下为开启态：门扇打开后平靠在门洞旁的墙上（真实开门的常态）。
+	# hinge_end = 1 铰链在起点端；-1 在终点端。
 	var leaf_w: float = (b - a) - 0.03 * OBJ_SCALE
 	var leaf_h := DOOR_H - 0.03 * OBJ_SCALE
 	var hinge_t := b if hinge_end == -1 else a
@@ -389,12 +401,14 @@ func _build_door_leaf(from: Vector2, dir: Vector2, a: float, b: float,
 
 	var pivot := Node3D.new()
 	pivot.name = "door_pivot"
-	# 离墙 0.05：门扇平靠时不与踢脚线（凸出 0.026）相交
 	pivot.position = Vector3(hinge.x + normal.x * (WALL_T * 0.5 + 0.05), 0.0,
 		hinge.y + normal.y * (WALL_T * 0.5 + 0.05))
-	# 局部 +X 指向门扇倒下的方向
-	var extend := 1.0 if hinge_end == 1 else -1.0
-	pivot.rotation.y = atan2(dir.y * extend, -dir.x * extend)
+	# 局部 +X 指向：关闭态=从铰链横铺过门洞；开启态=平靠方向（背离门洞）
+	if closed:
+		pivot.rotation.y = atan2(-dir.y, dir.x) if hinge_end == 1 else atan2(dir.y, -dir.x)
+	else:
+		var extend := 1.0 if hinge_end == 1 else -1.0
+		pivot.rotation.y = atan2(dir.y * extend, -dir.x * extend)
 	add_child(pivot)
 
 	var mesh := BoxMesh.new()

@@ -12,7 +12,7 @@ const SHOTS := [
 	{"name": "storage", "pos": Vector3(18.800, 2.40, 4.100), "target": Vector3(18.400, 1.50, 1.230)},
 	{"name": "debug_se", "pos": Vector3(11.733, 2.40, 15.739), "target": Vector3(20.000, 1.95, 14.548)},
 	{"name": "debug_top", "pos": Vector3(-6.00, 20.00, -6.00), "target": Vector3(10.80, 0.00, 9.00)},
-	{"name": "debug_entry", "pos": Vector3(19.60, 2.40, 17.60), "target": Vector3(20.80, 1.40, 19.40)},
+	{"name": "debug_entry", "pos": Vector3(19.80, 2.30, 17.90), "target": Vector3(19.80, 1.60, 19.885)},
 	{"name": "corridor", "pos": Vector3(14.000, 2.40, 7.889), "target": Vector3(7.800, 2.17, 7.889)},
 ]
 
