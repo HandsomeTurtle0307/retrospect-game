@@ -112,6 +112,7 @@ var _mat_fabric: StandardMaterial3D
 var _mat_screen: StandardMaterial3D
 var _mat_cardboard: StandardMaterial3D
 var _mat_porcelain: StandardMaterial3D
+var _mat_curtain: StandardMaterial3D
 var _mat_shower_glass: StandardMaterial3D
 var _mat_lamp: StandardMaterial3D
 var _mat_ceil: StandardMaterial3D
@@ -129,18 +130,23 @@ func _ready() -> void:
 	_build_walls()
 	_build_lights()
 	_build_furniture()
+	_build_curtain_placements()
+	_build_wainscot()
 	_build_exterior()
 
 
 # ---------------- 材质 ----------------
 
 func _make_materials() -> void:
-	_mat_wall = _pbr2("Plaster003", Color(0.93, 0.89, 0.82), 0.3, 0.3)
-	_mat_floor = _pbr2("WoodFloor051", Color(0.82, 0.76, 0.70), 0.55, 0.7)
-	_mat_floor.roughness = 0.65
-	_mat_tile = _pbr2("Tiles141", Color(0.93, 0.92, 0.90), 0.7, 0.6)
-	_mat_kitchen_tile = _pbr2("Tiles138", Color(0.9, 0.89, 0.86), 0.6, 0.6)
-	_mat_ceil = _solid(Color(0.95, 0.94, 0.92), 1.0)
+	_mat_wall = _pbr2("Plaster003", Color(0.91, 0.86, 0.78), 0.3, 0.35)
+	_mat_wall.roughness = 0.85  # 亚光乳胶漆
+	_mat_floor = _pbr2("WoodFloor051", Color(0.80, 0.74, 0.68), 0.55, 0.7)
+	_mat_floor.roughness = 0.72
+	_mat_tile = _pbr2("Tiles141", Color(1.0, 0.99, 0.96), 0.7, 0.6)
+	_mat_tile.roughness = 0.72
+	_mat_kitchen_tile = _pbr2("Tiles138", Color(0.98, 0.96, 0.92), 0.6, 0.6)
+	_mat_kitchen_tile.roughness = 0.75
+	_mat_ceil = _pbr2("Plaster003", Color(0.94, 0.93, 0.91), 0.15, 0.12)
 
 	# 外部居民区材质（每栋楼 = 不同 facade 纹理 × 独立色调）
 	for i in range(1, 5):
@@ -164,8 +170,22 @@ func _make_materials() -> void:
 	_ext_frame_mat = _solid(Color(0.62, 0.6, 0.56), 0.85)
 
 	_mat_fabric = _pbr2("Fabric087", Color(0.9, 0.88, 0.84), 2.0, 0.6)
+	_mat_fabric.roughness = 0.95
 	_mat_screen = _solid(Color(0.07, 0.075, 0.08), 0.15)
 	_mat_cardboard = _pbr2("Cardboard002", Color(0.95, 0.92, 0.88), 1.2, 0.5)
+	# 家具木（旧木柜/门/桌）：中棕带木节
+	_mat_wood = _pbr2("Wood098", Color(0.92, 0.9, 0.87), 0.5, 0.55)
+	_mat_wood.roughness = 0.8
+	# 瓷器（洁具）：细微水渍擦痕
+	_mat_porcelain = _pbr("porcelain", Color(0.97, 0.97, 0.96), 0.8, 0.05)
+	_mat_porcelain.roughness = 0.16
+	_mat_porcelain.metallic_specular = 0.6
+	# 白色织物（床垫/枕头/毛巾/座圈）：米白细织纹
+	_mat_white = _pbr2("Fabric081C", Color(0.93, 0.92, 0.90), 3.0, 0.25)
+	_mat_white.roughness = 0.95
+	# 窗帘：米白布
+	_mat_curtain = _pbr2("Fabric081C", Color(0.84, 0.8, 0.73), 2.2, 0.35)
+	_mat_curtain.roughness = 0.95
 	_mat_porcelain = _solid(Color(0.93, 0.93, 0.92), 0.25)
 	_mat_shower_glass = _solid(Color(0.85, 0.88, 0.92, 0.22), 0.08)
 	_mat_shower_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -210,6 +230,12 @@ func _pbr2(folder: String, tint: Color, uv_scale: float, normal_scale: float = 0
 	if ResourceLoader.exists(rough_path):
 		mat.roughness_texture = load(rough_path)
 		mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GRAYSCALE
+	var ao_path := base + "ao.jpg"
+	if ResourceLoader.exists(ao_path):
+		mat.ao_enabled = true
+		mat.ao_texture = load(ao_path)
+		mat.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GRAYSCALE
+		mat.ao_light_affect = 0.25
 	return mat
 
 
@@ -1153,3 +1179,88 @@ func _ext_wire_seg(p1: Vector3, p2: Vector3) -> void:
 	add_child(mi)
 	mi.position = mid
 	mi.look_at(b, Vector3.UP)
+
+
+# ---- 窗帘（布艺褶皱：三段窄板微错位）----
+
+func _build_curtains(wall: String, a: float, b: float) -> void:
+	var mid := (a + b) * 0.5
+	var width := b - a
+	var rod_y := 3.68
+	var panel_y := 2.42
+	var panel_h := 2.45
+	var depth := 0.16
+
+	if wall == "N":
+		_add_box("curtain_rod", _fp(mid, depth) + Vector3(0, rod_y, 0),
+			Vector3(width + 0.6, 0.05, 0.05), _mat_metal, false)
+		for px in [a + 0.28, b - 0.28]:
+			var h := _furn_holder("curtain_N" + str(int(px * 100)), px, depth, 0)
+			for i in 3:
+				var jz := (float(i) - 1.0) * 0.03
+				_add_box("fold", Vector3(-0.18 + 0.18 * float(i), panel_y, jz),
+					Vector3(0.2, panel_h, 0.075), _mat_curtain, false, h)
+	elif wall == "E":
+		_add_box("curtain_rod", _fp(10.8 - depth, mid) + Vector3(0, rod_y, 0),
+			Vector3(0.05, 0.05, width + 0.6), _mat_metal, false)
+		for pz in [a + 0.28, b - 0.28]:
+			var h := _furn_holder("curtain_E" + str(int(pz * 100)), 10.8 - depth, pz, 90)
+			for i in 3:
+				var jx := (float(i) - 1.0) * 0.03
+				_add_box("fold", Vector3(jx, panel_y, -0.18 + 0.18 * float(i)),
+					Vector3(0.075, panel_h, 0.2), _mat_curtain, false, h)
+	else:  # W
+		_add_box("curtain_rod", _fp(depth, mid) + Vector3(0, rod_y, 0),
+			Vector3(0.05, 0.05, width + 0.6), _mat_metal, false)
+		for pz in [a + 0.28, b - 0.28]:
+			var h := _furn_holder("curtain_W" + str(int(pz * 100)), depth, pz, 90)
+			for i in 3:
+				var jx := (float(i) - 1.0) * 0.03
+				_add_box("fold", Vector3(jx, panel_y, -0.18 + 0.18 * float(i)),
+					Vector3(0.075, panel_h, 0.2), _mat_curtain, false, h)
+
+
+func _build_curtain_placements() -> void:
+	_build_curtains("W", 6.0, 7.6)   # 主卧西窗
+	_build_curtains("N", 1.7, 3.5)   # 次卧北窗
+	_build_curtains("N", 8.2, 9.8)   # 储藏间北窗
+	_build_curtains("E", 4.0, 5.6)   # 厨房东窗
+	_build_curtains("E", 6.4, 8.0)   # 餐厅东窗
+
+
+# ---- 厨卫半墙瓷砖（墙裙）----
+## 以房间角落为原点的局部坐标系（设计米），整块挂到 holder 上统一缩放。
+
+func _build_wainscot() -> void:
+	# 直接在缩放后世界坐标里铺墙裙（跟随 PLAN_SCALE，与房间跨度一致）
+	var th := 0.028 * OBJ_SCALE
+	var bath_h := 1.8 * OBJ_SCALE
+	var k_h := 0.9 * OBJ_SCALE
+
+	var bx0 := 3.6 * PLAN_SCALE_X
+	var bx1 := 7.4 * PLAN_SCALE_X
+	var bz0 := 1.0 * PLAN_SCALE_Z
+	var bz1 := 3.1 * PLAN_SCALE_Z
+	_add_box("wt_n", Vector3((bx0 + bx1) * 0.5, bath_h * 0.5, bz0 + th * 0.5),
+		Vector3(bx1 - bx0, bath_h, th), _mat_tile, false)
+	_add_box("wt_s1", Vector3((bx0 + 4.2 * PLAN_SCALE_X) * 0.5, bath_h * 0.5, bz1 - th * 0.5),
+		Vector3(4.2 * PLAN_SCALE_X - bx0, bath_h, th), _mat_tile, false)
+	_add_box("wt_s2", Vector3((5.4 * PLAN_SCALE_X + bx1) * 0.5, bath_h * 0.5, bz1 - th * 0.5),
+		Vector3(bx1 - 5.4 * PLAN_SCALE_X, bath_h, th), _mat_tile, false)
+	_add_box("wt_w", Vector3(bx0 + th * 0.5, bath_h * 0.5, (bz0 + bz1) * 0.5),
+		Vector3(th, bath_h, bz1 - bz0), _mat_tile, false)
+	_add_box("wt_e", Vector3(bx1 - th * 0.5, bath_h * 0.5, (bz0 + bz1) * 0.5),
+		Vector3(th, bath_h, bz1 - bz0), _mat_tile, false)
+
+	var kx0 := 7.4 * PLAN_SCALE_X
+	var kx1 := 10.8 * PLAN_SCALE_X
+	var kz0 := 2.2 * PLAN_SCALE_Z
+	var kz1 := 5.4 * PLAN_SCALE_Z
+	_add_box("kt_n1", Vector3((kx0 + 8.8 * PLAN_SCALE_X) * 0.5, k_h * 0.5, kz0 + th * 0.5),
+		Vector3(8.8 * PLAN_SCALE_X - kx0, k_h, th), _mat_kitchen_tile, false)
+	_add_box("kt_n2", Vector3((10.0 * PLAN_SCALE_X + kx1) * 0.5, k_h * 0.5, kz0 + th * 0.5),
+		Vector3(kx1 - 10.0 * PLAN_SCALE_X, k_h, th), _mat_kitchen_tile, false)
+	_add_box("kt_w", Vector3(kx0 + th * 0.5, k_h * 0.5, (kz0 + kz1) * 0.5),
+		Vector3(th, k_h, kz1 - kz0), _mat_kitchen_tile, false)
+	_add_box("kt_e", Vector3(kx1 - th * 0.5, k_h * 0.5, (kz0 + kz1) * 0.5),
+		Vector3(th, k_h, kz1 - kz0), _mat_kitchen_tile, false)
