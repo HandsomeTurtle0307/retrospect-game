@@ -113,6 +113,8 @@ var _mat_screen: StandardMaterial3D
 var _mat_cardboard: StandardMaterial3D
 var _mat_porcelain: StandardMaterial3D
 var _mat_curtain: StandardMaterial3D
+var _mat_plastic: StandardMaterial3D
+var _mat_detergent: StandardMaterial3D
 var _mat_shower_glass: StandardMaterial3D
 var _mat_lamp: StandardMaterial3D
 var _mat_ceil: StandardMaterial3D
@@ -133,6 +135,7 @@ func _ready() -> void:
 	_build_curtain_placements()
 	_build_wainscot()
 	_build_exterior()
+	_build_clutter()
 
 
 # ---------------- 材质 ----------------
@@ -186,6 +189,10 @@ func _make_materials() -> void:
 	# 窗帘：米白布
 	_mat_curtain = _pbr2("Fabric081C", Color(0.84, 0.8, 0.73), 2.2, 0.35)
 	_mat_curtain.roughness = 0.95
+	_mat_plastic = _solid(Color(0.87, 0.87, 0.85, 0.72), 0.55)
+	_mat_plastic.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_mat_detergent = _solid(Color(0.45, 0.6, 0.56, 0.85), 0.5)
+	_mat_detergent.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_mat_porcelain = _solid(Color(0.93, 0.93, 0.92), 0.25)
 	_mat_shower_glass = _solid(Color(0.85, 0.88, 0.92, 0.22), 0.08)
 	_mat_shower_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -1264,3 +1271,102 @@ func _build_wainscot() -> void:
 		Vector3(th, k_h, kz1 - kz0), _mat_kitchen_tile, false)
 	_add_box("kt_e", Vector3(kx1 - th * 0.5, k_h * 0.5, (kz0 + kz1) * 0.5),
 		Vector3(th, k_h, kz1 - kz0), _mat_kitchen_tile, false)
+
+
+# ---- 生活杂物（少量、随意、像住过）----
+
+func _build_clutter() -> void:
+	# 客厅：地毯上的旧报纸与拖鞋、电视柜旁的塑料袋
+	var p1 := _furn_holder("clutter_paper", 5.9, 6.15, 14)
+	_add_box("paper", Vector3(0, 0.036, 0), Vector3(0.32, 0.008, 0.44), _solid(Color(0.78, 0.76, 0.7), 0.95), false, p1)
+	_add_box("paper2", Vector3(0.02, 0.043, -0.06), Vector3(0.3, 0.006, 0.22), _solid(Color(0.74, 0.72, 0.67), 0.95), false, p1)
+	var s1 := _furn_holder("clutter_slip_liv", 6.35, 6.95, -24)
+	for sx in [-1.0, 1.0]:
+		_add_box("slipper", Vector3(sx * 0.065, 0.05, 0), Vector3(0.1, 0.035, 0.27), _solid(Color(0.3, 0.32, 0.36), 0.9), false, s1)
+	var p2 := _furn_holder("clutter_bag_liv", 4.35, 5.3, 38)
+	_add_box("bag", Vector3(0, 0.1, 0), Vector3(0.3, 0.18, 0.24), _mat_plastic, false, p2)
+	_add_box("bag2", Vector3(0.06, 0.21, 0.03), Vector3(0.16, 0.1, 0.14), _mat_plastic, false, p2)
+
+	# 厨房：水槽边的碗筷、杯子、洗洁精、抹布
+	var kp := _furn_holder("clutter_kitchen", 10.4, 3.35, 90)
+	_ext_bowl(kp, Vector3(0, 0.96, 0.12))
+	var bowl2 := _ext_bowl(kp, Vector3(0.02, 1.01, 0.12))
+	bowl2.scale = Vector3(0.85, 0.8, 0.85)
+	_ext_cup(kp, Vector3(0.16, 0.965, -0.18))
+	var soap := MeshInstance3D.new()
+	var soap_m := CylinderMesh.new()
+	soap_m.top_radius = 0.03
+	soap_m.bottom_radius = 0.036
+	soap_m.height = 0.19
+	soap.mesh = soap_m
+	soap.material_override = _mat_detergent
+	soap.position = Vector3(-0.18, 1.06, 0.42)
+	kp.add_child(soap)
+	_add_box("soap_pump", Vector3(-0.18, 1.18, 0.42), Vector3(0.035, 0.06, 0.035), _mat_white, false, kp)
+	_add_box("rag", Vector3(0.14, 0.945, 0.62), Vector3(0.16, 0.02, 0.13), _ext_cloth[1], false, kp)
+
+	# 卫生间：洗手台上的漱口杯、马桶边的洁厕剂
+	var bp := _furn_holder("clutter_bath", 5.6, 1.22, 0)
+	_ext_cup(bp, Vector3(0.16, 0.905, 0.05), _mat_porcelain)
+	var cl := _furn_holder("clutter_bath_clean", 4.75, 2.9, 15)
+	var bottle := MeshInstance3D.new()
+	var bm := CylinderMesh.new()
+	bm.top_radius = 0.04
+	bm.bottom_radius = 0.05
+	bm.height = 0.28
+	bottle.mesh = bm
+	bottle.material_override = _mat_detergent
+	bottle.position = Vector3(0, 0.15, 0)
+	cl.add_child(bottle)
+
+	# 次卧：书桌上的纸巾盒（抽出一截）+ 床上搭着的衣服
+	var desk := scene_get("desk")
+	_add_box("tissue", Vector3(0.35, 0.85, -0.12), Vector3(0.26, 0.15, 0.14), _solid(Color(0.72, 0.68, 0.6), 0.9), false, desk)
+	_add_box("tissue_out", Vector3(0.35, 0.945, -0.12), Vector3(0.1, 0.06, 0.08), _mat_white, false, desk)
+	var sb := scene_get("second_bed")
+	var c1 := _add_box("clothes_c1", Vector3(0.05, 0.635, 0.28), Vector3(0.38, 0.045, 0.32), _ext_cloth[2], false, sb)
+	c1.rotation.y = deg_to_rad(7)
+	var c2 := _add_box("clothes_c2", Vector3(-0.08, 0.632, 0.42), Vector3(0.3, 0.04, 0.26), _ext_cloth[1], false, sb)
+	c2.rotation.y = deg_to_rad(-9)
+
+	# 主卧：床头柜边叠好的衣服、床边拖鞋
+	var mb := scene_get("master_bed")
+	_add_box("clothes_f1", Vector3(0.55, 0.655, -0.45), Vector3(0.4, 0.1, 0.32), _ext_cloth[1], false, mb)
+	_add_box("clothes_f2", Vector3(0.52, 0.7, -0.42), Vector3(0.36, 0.08, 0.28), _ext_cloth[2], false, mb)
+	var ms := _furn_holder("clutter_slip_master", 3.05, 7.0, 12)
+	for sx in [-1.0, 1.0]:
+		_add_box("slipper", Vector3(sx * 0.06, 0.05, 0), Vector3(0.1, 0.035, 0.26), _solid(Color(0.42, 0.36, 0.3), 0.9), false, ms)
+
+	# 玄关：门口拖鞋
+	var es := _furn_holder("clutter_slip_entry", 10.15, 9.3, -8)
+	for sx in [-1.0, 1.0]:
+		_add_box("slipper", Vector3(sx * 0.065, 0.05, 0), Vector3(0.1, 0.035, 0.27), _solid(Color(0.36, 0.38, 0.42), 0.9), false, es)
+
+
+func scene_get(n: String) -> Node3D:
+	return get_node_or_null(n) as Node3D
+
+
+func _ext_bowl(parent: Node3D, pos: Vector3) -> MeshInstance3D:
+	var bowl := MeshInstance3D.new()
+	var bm := CylinderMesh.new()
+	bm.top_radius = 0.085
+	bm.bottom_radius = 0.045
+	bm.height = 0.055
+	bowl.mesh = bm
+	bowl.material_override = _mat_porcelain
+	bowl.position = pos
+	parent.add_child(bowl)
+	return bowl
+
+
+func _ext_cup(parent: Node3D, pos: Vector3, mat: StandardMaterial3D = null) -> void:
+	var cup := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.038
+	cm.bottom_radius = 0.032
+	cm.height = 0.095
+	cup.mesh = cm
+	cup.material_override = mat if mat != null else _mat_white
+	cup.position = pos
+	parent.add_child(cup)
