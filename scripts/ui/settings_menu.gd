@@ -1,8 +1,11 @@
 extends Control
 ## 设置页（分页式）。
 ## 五个页签：显示 / 画质 / 音频 / 内容 / 操作。
-## 画质页的改动先进入"待应用"状态，按「应用」才真正生效 —— 避免拖一档就闪一次。
-## 操作页暂时是占位（视角、键位），把位置先留出来。
+## 显示页：分辨率 / 显示模式 / 垂直同步 进"待应用"，按「应用」才真正改窗口；
+##         视场角滑杆实时生效（进场景时由 Player 读取，不影响当前窗口）。
+## 画质页：画质/抗锯齿/超分点选 + 渲染比例滑杆，按「应用」一次性提交。
+## 音频页：两个滑杆，拖动即时生效。
+## overlay_mode：由暂停菜单拉起时为 true —— 返回只关闭本页，不切场景、不播菜单音乐。
 
 const MAIN_MENU := "res://scenes/ui/main_menu.tscn"
 const DIM := Color(0.84, 0.84, 0.82, 1.0)
@@ -14,14 +17,20 @@ const RISE := 12.0
 @onready var content: MarginContainer = $Content
 @onready var tabs: HBoxContainer = $Content/Column/Tabs
 @onready var pages: Control = $Content/Column/Pages
-@onready var hint: Label = $Content/Column/Hint
 @onready var back_button: Button = $Content/Column/BtnBack
 @onready var apply_button: Button = $Content/Column/Pages/Graphics/ApplyRow/Apply
 @onready var dirty_label: Label = $Content/Column/Pages/Graphics/ApplyRow/Dirty
-@onready var resource_label: Label = $Content/Column/Pages/Graphics/Resource
+@onready var display_apply: Button = $Content/Column/Pages/Display/ApplyRow/Apply
+@onready var display_dirty: Label = $Content/Column/Pages/Display/ApplyRow/Dirty
+@onready var vram_fill: ColorRect = $Content/Column/Pages/Graphics/Resource/VramRow/VramBg/VramFill
+@onready var vram_value: Label = $Content/Column/Pages/Graphics/Resource/VramRow/VramVal
+@onready var ram_fill: ColorRect = $Content/Column/Pages/Graphics/Resource/RamRow/RamBg/RamFill
+@onready var ram_value: Label = $Content/Column/Pages/Graphics/Resource/RamRow/RamVal
 
+var overlay_mode := false
 var _page_index := 0
-var _pending := {}
+var _pending := {}          # 画质页待应用
+var _pending_display := {}  # 显示页待应用（分辨率/显示模式/垂直同步）
 
 
 func _ready() -> void:
@@ -31,32 +40,45 @@ func _ready() -> void:
 		"upscaler": GameSettings.upscaler,
 		"render_scale": GameSettings.render_scale,
 	}
+	_pending_display = {
+		"resolution": GameSettings.resolution,
+		"window_mode": GameSettings.window_mode,
+		"vsync": GameSettings.vsync_enabled,
+	}
 
 	for tab in tabs.get_children():
 		tab.pressed.connect(_switch_tab.bind(int(tab.get_meta("tab", 0))))
+		var indicator := tab.get_node_or_null("Indicator") as ColorRect
+		if indicator != null:
+			indicator.modulate.a = 0.0
 		_wire_hover(tab)
 
 	for page in pages.get_children():
 		for row in page.get_children():
 			var button := row.get_node_or_null("Value") as Button
-			if button == null:
-				continue
-			var key: String = button.get_meta("setting", "")
-			button.pressed.connect(func() -> void:
-				if button.disabled:
-					return
-				UiSfx.play("click", -11.0))
-			button.pressed.connect(_cycle.bind(key))
-			_wire_hover(button)
+			if button != null:
+				var key: String = button.get_meta("setting", "")
+				button.pressed.connect(func() -> void:
+					if button.disabled:
+						return
+					UiSfx.play("click", -11.0))
+				button.pressed.connect(_cycle.bind(key))
+				_wire_hover(button)
+			var slider := row.get_node_or_null("Slider") as HSlider
+			if slider != null:
+				slider.value_changed.connect(_on_slider.bind(slider.get_meta("setting", "")))
 
 	_wire_hover(back_button)
 	_wire_hover(apply_button)
+	_wire_hover(display_apply)
 	back_button.pressed.connect(func() -> void: UiSfx.play("back", -11.0))
 	back_button.pressed.connect(_go_back)
 	apply_button.pressed.connect(_apply_graphics)
+	display_apply.pressed.connect(_apply_display)
 
 	GameSettings.gore_visibility_changed.connect(func(_v: bool) -> void: _refresh())
-	Music.play_menu_theme()
+	if not overlay_mode:
+		Music.play_menu_theme()
 
 	_switch_tab(0, false)
 	_refresh()
@@ -104,15 +126,17 @@ func _switch_tab(index: int, play_sound: bool = true) -> void:
 		var tab: Button = tab_list[i]
 		var target := ACTIVE_TAB if i == index else IDLE_TAB
 		var tween := create_tween()
+		tween.set_parallel(true)
 		tween.tween_property(tab, "modulate", target, 0.2)
-
-	hint.text = "点击右侧数值切换　·　Esc 返回" if index == 1 else "Esc 返回"
+		var indicator := tab.get_node_or_null("Indicator") as ColorRect
+		if indicator != null:
+			tween.tween_property(indicator, "modulate:a", 1.0 if i == index else 0.0, 0.2)
 
 
 # ---------------- 交互 ----------------
 
 func _wire_hover(button: Button) -> void:
-	button.modulate = DIM if button != back_button else Color(0.82, 0.82, 0.80, 1.0)
+	button.modulate = DIM
 	button.mouse_entered.connect(_set_highlight.bind(button, true))
 	button.mouse_exited.connect(_set_highlight.bind(button, false))
 	button.focus_entered.connect(_set_highlight.bind(button, true))
@@ -126,7 +150,7 @@ func _set_highlight(button: Button, active: bool) -> void:
 	if old != null and old.is_valid():
 		old.kill()
 
-	var target := Color.WHITE if active else (DIM if button != back_button else Color(0.82, 0.82, 0.80, 1.0))
+	var target := Color.WHITE if active else DIM
 	var tween := create_tween()
 	tween.tween_property(button, "modulate", target, HOVER_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	button.set_meta("hl_tween", tween)
@@ -136,13 +160,13 @@ func _cycle(key: String) -> void:
 	match key:
 		"display_resolution":
 			var options := _resolution_options()
-			var index := options.find(GameSettings.resolution)
-			GameSettings.set_resolution(options[(index + 1) % options.size()])
+			var index := options.find(_pending_display["resolution"])
+			_pending_display["resolution"] = options[(index + 1) % options.size()]
 		"display_window":
-			GameSettings.set_window_mode(
-				(GameSettings.window_mode + 1) % GameSettings.WINDOW_MODE_NAMES.size())
+			_pending_display["window_mode"] = \
+				(_pending_display["window_mode"] + 1) % GameSettings.WINDOW_MODE_NAMES.size()
 		"display_vsync":
-			GameSettings.set_vsync(not GameSettings.vsync_enabled)
+			_pending_display["vsync"] = not _pending_display["vsync"]
 
 		"graphics_quality":
 			_set_pending_quality((_pending["quality"] + 1) % GameSettings.QUALITY_NAMES.size())
@@ -150,24 +174,28 @@ func _cycle(key: String) -> void:
 			_pending["antialiasing"] = (_pending["antialiasing"] + 1) % GameSettings.AA_NAMES.size()
 		"graphics_upscaler":
 			_pending["upscaler"] = (_pending["upscaler"] + 1) % GameSettings.UPSCALER_NAMES.size()
-		"graphics_scale":
-			var scales: Array = GameSettings.RENDER_SCALES
-			var at := scales.find(_pending["render_scale"])
-			_pending["render_scale"] = scales[(at + 1) % scales.size()]
-
-		"audio_music":
-			var steps: Array = GameSettings.MUSIC_VOLUME_STEPS
-			var mi := steps.find(GameSettings.music_volume)
-			GameSettings.set_music_volume(steps[(mi + 1) % steps.size()])
-		"audio_sfx":
-			var sfx_steps: Array = GameSettings.MUSIC_VOLUME_STEPS
-			var si: int = sfx_steps.find(GameSettings.sfx_volume)
-			GameSettings.set_sfx_volume(sfx_steps[(si + 1) % sfx_steps.size()])
 
 		"content_gore":
 			GameSettings.set_show_gore(not GameSettings.show_gore)
 
 	_refresh()
+
+
+func _on_slider(value: float, key: String) -> void:
+	match key:
+		"display_fov":
+			GameSettings.set_fov(int(value))
+			_set_slider("display_fov", int(value), "%d°" % int(value))
+		"graphics_scale":
+			_pending["render_scale"] = value
+			_set_slider("graphics_scale", value, "%d%%" % roundi(value * 100.0))
+			_refresh_graphics_dirty()
+		"audio_music":
+			GameSettings.set_music_volume(int(value))
+			_set_slider("audio_music", value, "%d%%" % int(value))
+		"audio_sfx":
+			GameSettings.set_sfx_volume(int(value))
+			_set_slider("audio_sfx", value, "%d%%" % int(value))
 
 
 func _set_pending_quality(q: int) -> void:
@@ -188,6 +216,8 @@ func _set_pending_quality(q: int) -> void:
 			_pending["render_scale"] = 1.0
 
 
+# ---------------- 应用 ----------------
+
 func _apply_graphics() -> void:
 	if not _is_dirty():
 		return
@@ -205,6 +235,27 @@ func _is_dirty() -> bool:
 		or not is_equal_approx(_pending["render_scale"], GameSettings.render_scale)
 
 
+func _apply_display() -> void:
+	if not _is_display_dirty():
+		return
+	UiSfx.play("confirm", -11.0)
+	GameSettings.set_window_mode(_pending_display["window_mode"])
+	GameSettings.set_resolution(_pending_display["resolution"])
+	GameSettings.set_vsync(_pending_display["vsync"])
+	_pending_display = {
+		"resolution": GameSettings.resolution,
+		"window_mode": GameSettings.window_mode,
+		"vsync": GameSettings.vsync_enabled,
+	}
+	_refresh()
+
+
+func _is_display_dirty() -> bool:
+	return _pending_display["resolution"] != GameSettings.resolution \
+		or _pending_display["window_mode"] != GameSettings.window_mode \
+		or _pending_display["vsync"] != GameSettings.vsync_enabled
+
+
 func _resolution_options() -> Array:
 	var options: Array = GameSettings.RESOLUTIONS.duplicate()
 	var native := DisplayServer.screen_get_size(get_window().current_screen)
@@ -216,24 +267,37 @@ func _resolution_options() -> Array:
 # ---------------- 刷新 ----------------
 
 func _refresh() -> void:
-	_set_row("display_resolution", "%d × %d" % [GameSettings.resolution.x, GameSettings.resolution.y])
-	_set_row("display_window", GameSettings.WINDOW_MODE_NAMES[GameSettings.window_mode])
-	_set_row("display_vsync", "开" if GameSettings.vsync_enabled else "关")
+	_set_row("display_resolution",
+		"%d × %d" % [_pending_display["resolution"].x, _pending_display["resolution"].y])
+	_set_row("display_window", GameSettings.WINDOW_MODE_NAMES[_pending_display["window_mode"]])
+	_set_row("display_vsync", "开" if _pending_display["vsync"] else "关")
+	_set_slider("display_fov", GameSettings.fov, "%d°" % GameSettings.fov)
 
 	_set_row("graphics_quality", GameSettings.QUALITY_NAMES[_pending["quality"]])
 	_set_row("graphics_aa", GameSettings.AA_NAMES[_pending["antialiasing"]])
 	_set_row("graphics_upscaler", GameSettings.UPSCALER_NAMES[_pending["upscaler"]])
-	_set_row("graphics_scale", "%d%%" % roundi(_pending["render_scale"] * 100.0))
+	_set_slider("graphics_scale", _pending["render_scale"],
+		"%d%%" % roundi(_pending["render_scale"] * 100.0))
 
-	_set_row("audio_music", "%d%%" % GameSettings.music_volume)
-	_set_row("audio_sfx", "%d%%" % GameSettings.sfx_volume)
+	_set_slider("audio_music", GameSettings.music_volume, "%d%%" % GameSettings.music_volume)
+	_set_slider("audio_sfx", GameSettings.sfx_volume, "%d%%" % GameSettings.sfx_volume)
 
 	_set_row("content_gore", "显示" if GameSettings.show_gore else "隐藏")
 
+	_refresh_graphics_dirty()
+	_refresh_display_dirty()
+
+
+func _refresh_graphics_dirty() -> void:
 	var dirty := _is_dirty()
 	apply_button.disabled = not dirty
 	dirty_label.text = "有未应用的修改" if dirty else ""
-	hint.text = "点击右侧数值切换　·　Esc 返回" if _page_index == 1 else "Esc 返回"
+
+
+func _refresh_display_dirty() -> void:
+	var dirty := _is_display_dirty()
+	display_apply.disabled = not dirty
+	display_dirty.text = "有未应用的修改" if dirty else ""
 
 
 func _set_row(key: String, text: String) -> void:
@@ -245,14 +309,34 @@ func _set_row(key: String, text: String) -> void:
 				return
 
 
+func _set_slider(key: String, value: float, text: String) -> void:
+	for page in pages.get_children():
+		for row in page.get_children():
+			var slider := row.get_node_or_null("Slider") as HSlider
+			if slider != null and slider.get_meta("setting", "") == key:
+				slider.set_value_no_signal(value)
+				(row.get_node("Value") as Label).text = text
+				return
+
+
 func _update_resources() -> void:
+	# 柱状条：开方刻度——小占用也能看到一截，满条时不超过可信范围
 	var vram := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED)
 	var ram := OS.get_static_memory_usage()
-	var vram_text := "显存 —"
-	if vram > 0:
-		vram_text = "显存 %d MB" % int(vram / (1024.0 * 1024.0))
-	resource_label.text = "%s　·　内存 %d MB" % [vram_text, int(ram / (1024.0 * 1024.0))]
+	_set_bar(vram_fill, vram_value, int(vram / (1024.0 * 1024.0)), 4096.0)
+	_set_bar(ram_fill, ram_value, int(ram / (1024.0 * 1024.0)), 8192.0)
+
+
+func _set_bar(fill: ColorRect, value: Label, mb: int, cap: float) -> void:
+	var frac := sqrt(clamp(float(mb) / cap, 0.0, 1.0))
+	var width: float = fill.get_parent().size.x
+	fill.size = Vector2(maxf(2.0, width * frac), fill.size.y)
+	value.text = "%d MB" % mb
 
 
 func _go_back() -> void:
-	SceneTransition.change_scene(MAIN_MENU)
+	UiSfx.play("back", -11.0)
+	if overlay_mode:
+		queue_free()  # 暂停菜单的覆盖层：只关自己
+	else:
+		SceneTransition.change_scene(MAIN_MENU)

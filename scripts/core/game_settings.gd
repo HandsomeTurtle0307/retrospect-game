@@ -33,7 +33,6 @@ const QUALITY_NAMES := ["低", "中", "高", "极高"]
 const UPSCALER_NAMES := ["关闭", "FSR 1", "FSR 2.2"]
 const AA_NAMES := ["关闭", "FXAA", "MSAA 2×", "MSAA 4×"]
 const RENDER_SCALES := [1.0, 0.85, 0.75, 0.67, 0.5]
-const MUSIC_VOLUME_STEPS := [0, 20, 40, 60, 80, 100]
 
 # ---------------- 当前值 ----------------
 var window_mode: WindowMode = WindowMode.WINDOWED
@@ -46,6 +45,7 @@ var render_scale := 0.85
 var show_gore := true
 var music_volume := 80  # 百分比，0 = 静音
 var sfx_volume := 80    # 界面音效，百分比
+var fov := 68           # 垂直视场角，玩家进场景时由 Player 读取
 
 
 func _ready() -> void:
@@ -150,6 +150,11 @@ func set_show_gore(value: bool) -> void:
 	gore_visibility_changed.emit(value)
 
 
+func set_fov(value: int) -> void:
+	fov = clampi(value, 45, 110)
+	_persist("display", "fov", fov)
+
+
 func apply_all() -> void:
 	_apply_window()
 	_apply_vsync()
@@ -230,6 +235,7 @@ func load_from_disk() -> void:
 	window_mode = config.get_value("display", "window_mode", window_mode)
 	resolution = config.get_value("display", "resolution", resolution)
 	vsync_enabled = config.get_value("display", "vsync", vsync_enabled)
+	fov = config.get_value("display", "fov", fov)
 	quality = config.get_value("graphics", "quality", quality)
 	antialiasing = config.get_value("graphics", "antialiasing", antialiasing)
 	upscaler = config.get_value("graphics", "upscaler", upscaler)

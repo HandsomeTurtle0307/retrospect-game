@@ -1,0 +1,465 @@
+extends Node3D
+## 家：两室两厅一厨一卫 + 家政间 + 储藏间。设计基准 10.8 × 8.4 m（约 95㎡），
+## 经 PLAN_SCALE_X 1.5 × PLAN_SCALE_Z 1.55 扩张后地块 16.2 × 13.0 m（约 211㎡）；
+## 门统一加宽到 1.2m（入户 1.3m）、门高 2.2m、层高 3.3m；窗保持台 0.9 / 顶 2.35。
+##
+## 尺寸参考真实 89~95㎡ 两居的户型图（房天下、网易样板间等公开资料）：
+##   客厅开间 3.6~4.0m，主卧 3.6×4.0m，次卧 3.6×3.3m，
+##   厨房 3.4×3.2m（U 型），卫生间 2.4×2.3m（干湿可分离），走廊净宽 1.1m，
+##   门洞 0.9~1.0m，层高 2.8m，窗台 0.9m、窗顶 2.35m。
+##
+## 本轮**只建结构**：地面 / 天花 / 墙 / 门洞与门扇 / 窗洞与窗框 / 踢脚线。
+## 不放任何家具 —— 先把"房子本身"做对。
+##
+## 三处容易做错的地方，这次都按规则生成：
+##   1. 墙段被开洞切开，踢脚线只跟着实墙走，绝不横穿门口；
+##   2. 门套四边包住洞口；门扇挂在合页枢轴上转 90°，比"贴一块板"可信；
+##   3. 窗 = 窗台墙 + 窗楣 + 玻璃 + 窗框，不是通到顶的白洞。
+
+const WALL_H := 3.3
+const WALL_T := 0.12
+const DOOR_H := 2.2
+const OPEN_HEAD := 2.5  # 通口顶高：比门高，减少"大梁"感
+const WIN_SILL := 0.9
+const WIN_HEAD := 2.35
+const SKIRT_H := 0.09
+const SKIRT_OUT := 0.026
+const EPS := 0.001
+
+# 平面扩张系数：房间/墙/走廊整体放大，但门窗宽度与层高保持真实尺寸不变。
+# 1.3 → 地块 10.8×8.4 变为 14.0×10.9（建面约 95 → 153㎡）。改这一个数即可整体缩放。
+const PLAN_SCALE_X := 1.5  # 东西增宽（龟龟：整体都增宽，补偿门/走廊加宽占掉的房间）
+const PLAN_SCALE_Z := 1.55 # 南北总系数（1.3 × 1.1 拉长）
+
+# 地块：x 0~10.8（东西），z 0~8.4（南北），z=8.4 是入户门所在的南墙
+const ROOMS := [
+	{"name": "second", "rect": Rect2(0.0, 0.0, 3.6, 3.1)},
+	{"name": "bath", "rect": Rect2(3.6, 1.0, 3.8, 2.1)},  # 卫生间（家政间已并入）
+	{"name": "shaft", "rect": Rect2(3.6, 0.0, 3.8, 1.0)},
+	{"name": "corridor", "rect": Rect2(0.0, 3.1, 7.4, 1.6)},
+	{"name": "master", "rect": Rect2(0.0, 4.7, 3.6, 3.7)},
+	{"name": "living", "rect": Rect2(3.6, 4.7, 3.8, 3.7)},
+	{"name": "dining", "rect": Rect2(7.4, 5.4, 3.4, 3.0)},
+	{"name": "kitchen", "rect": Rect2(7.4, 2.2, 3.4, 3.2)},
+	{"name": "storage", "rect": Rect2(7.4, 0.0, 3.4, 2.2)},
+]
+
+# openings：at 是从 from 端算起的区间（米）；swing 决定门往哪一侧开
+const WALLS := [
+	# ---- 外墙 ----
+	{"from": Vector2(0, 0), "to": Vector2(10.8, 0), "openings": [
+		{"type": "window", "at": [1.7, 3.5]},
+		{"type": "window", "at": [8.2, 9.8]}]},
+	{"from": Vector2(0, 8.4), "to": Vector2(10.8, 8.4), "openings": [
+		{"type": "door", "at": [4.2, 5.2], "swing": -1, "hinge": -1}]},
+	{"from": Vector2(0, 0), "to": Vector2(0, 8.4), "openings": [
+		{"type": "window", "at": [6.0, 7.6]}]},
+	{"from": Vector2(10.8, 0), "to": Vector2(10.8, 8.4), "openings": [
+		{"type": "window", "at": [4.0, 5.6]},
+		{"type": "window", "at": [6.4, 8.0]}]},
+
+	# ---- 北侧：次卧 / 卫生间隔墙（家政间已并入卫生间）----
+	{"from": Vector2(3.6, 0), "to": Vector2(3.6, 3.1), "openings": []},
+	{"from": Vector2(0, 3.1), "to": Vector2(7.4, 3.1), "openings": [
+		{"type": "door", "at": [0.75, 1.95], "swing": -1, "hinge": -1},  # 次卧门（铰链东端，门扇平靠东墙）
+		{"type": "door", "at": [4.2, 5.4], "swing": -1, "hinge": -1}]},  # 卫生间门（铰链东端）
+
+	# ---- 中部：走廊与客厅之间的大开口 ----
+	{"from": Vector2(3.6, 4.7), "to": Vector2(7.4, 4.7), "openings": [
+		{"type": "open", "at": [1.1, 3.1]}]},
+
+	# ---- 主卧北墙（门开向主卧）----
+	{"from": Vector2(0, 4.7), "to": Vector2(3.6, 4.7), "openings": [
+		{"type": "door", "at": [2.25, 3.45], "swing": 1}]},  # 主卧门
+
+	# ---- 主卧与客厅的隔墙（实墙）----
+	{"from": Vector2(3.6, 4.7), "to": Vector2(3.6, 8.4), "openings": []},
+
+	# ---- 东排房间（储藏/厨房）的西墙 ----
+	{"from": Vector2(7.4, 0), "to": Vector2(7.4, 4.7), "openings": []},
+
+	# ---- 客厅与餐厅之间：宽通口，客餐厅一体 ----
+	{"from": Vector2(7.4, 4.7), "to": Vector2(7.4, 8.4), "openings": [
+		{"type": "open", "at": [1.4, 3.6]}]},
+
+	# ---- 餐厅与厨房 ----
+	{"from": Vector2(7.4, 5.4), "to": Vector2(10.8, 5.4), "openings": [
+		{"type": "door", "at": [0.35, 1.55], "swing": -1, "hinge": -1}]},
+	{"from": Vector2(7.4, 2.2), "to": Vector2(10.8, 2.2), "openings": [
+		{"type": "door", "at": [1.4, 2.6], "swing": 1}]},            # 储藏间门（从厨房进）
+]
+
+var _mat_wall: StandardMaterial3D
+var _mat_floor: StandardMaterial3D
+var _mat_tile: StandardMaterial3D
+var _mat_wood: StandardMaterial3D
+var _mat_white: StandardMaterial3D
+var _mat_metal: StandardMaterial3D
+var _mat_glass: StandardMaterial3D
+var _mat_lamp: StandardMaterial3D
+var _mat_ceil: StandardMaterial3D
+
+
+func _ready() -> void:
+	Music.stop()  # 进入游玩场景：菜单音乐淡出
+	_make_materials()
+	_build_floors()
+	_build_walls()
+	_build_lights()
+
+
+# ---------------- 材质 ----------------
+
+func _make_materials() -> void:
+	_mat_wall = _pbr("beige_wall_001", Color(0.97, 0.96, 0.93), 0.30, 0.5)
+	_mat_floor = _pbr("brown_planks_05", Color(0.80, 0.75, 0.68), 0.55, 0.6)
+	_mat_tile = _pbr("interior_tiles", Color(0.95, 0.94, 0.92), 0.85, 0.6)
+	_mat_ceil = _solid(Color(0.95, 0.94, 0.92), 1.0)
+
+	_mat_wood = _textured("wood_grain", Color(0.84, 0.81, 0.76), 0.55, 2.6, 0.22)
+	_mat_white = _textured("linen", Color(0.97, 0.96, 0.93), 0.9, 3.0, 0.12)
+	_mat_metal = _textured("metal", Color(0.74, 0.75, 0.77), 0.38, 2.4, 0.10)
+
+	_mat_lamp = _solid(Color(0.96, 0.93, 0.87), 0.9)
+	_mat_lamp.emission_enabled = true
+	_mat_lamp.emission = Color(1.0, 0.88, 0.70)
+	_mat_lamp.emission_energy_multiplier = 1.2
+
+	_mat_glass = _solid(Color(0.88, 0.91, 0.94), 0.15)
+	_mat_glass.emission_enabled = true
+	_mat_glass.emission = Color(0.96, 0.97, 0.99)
+	_mat_glass.emission_energy_multiplier = 1.4
+
+
+func _has_pbr(folder: String) -> bool:
+	return ResourceLoader.exists("res://assets/textures/polyhaven/%s/diff_graded.jpg" % folder)
+
+
+func _pbr(folder: String, tint: Color, uv_scale: float, normal_scale: float) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = tint
+	mat.uv1_triplanar = true
+	mat.uv1_scale = Vector3(uv_scale, uv_scale, uv_scale)
+	if not _has_pbr(folder):
+		return mat
+
+	var base := "res://assets/textures/polyhaven/%s/" % folder
+	mat.albedo_texture = load(base + "diff_graded.jpg")
+	var nor: Texture2D = load(base + "nor.jpg")
+	if nor != null:
+		mat.normal_enabled = true
+		mat.normal_texture = nor
+		mat.normal_scale = normal_scale
+	var rough: Texture2D = load(base + "rough.jpg")
+	if rough != null:
+		mat.roughness_texture = rough
+		mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GRAYSCALE
+	return mat
+
+
+func _textured(base_name: String, tint: Color, roughness: float,
+		uv_scale: float, normal_strength: float) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = tint
+	mat.roughness = roughness
+	var albedo: Texture2D = load("res://assets/textures/%s_albedo.png" % base_name)
+	if albedo != null:
+		mat.albedo_texture = albedo
+		mat.uv1_triplanar = true
+		mat.uv1_scale = Vector3(uv_scale, uv_scale, uv_scale)
+	var normal_path := "res://assets/textures/%s_normal.png" % base_name
+	var normal_tex: Texture2D = load(normal_path) if ResourceLoader.exists(normal_path) else null
+	if normal_tex != null:
+		mat.normal_enabled = true
+		mat.normal_texture = normal_tex
+		mat.normal_scale = normal_strength
+	return mat
+
+
+func _solid(color: Color, roughness: float) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.roughness = roughness
+	return mat
+
+
+# ---------------- 地面与天花 ----------------
+
+func _build_floors() -> void:
+	for room in ROOMS:
+		var rect: Rect2 = _scaled_rect(room["rect"])
+		var cx := rect.position.x + rect.size.x * 0.5
+		var cz := rect.position.y + rect.size.y * 0.5
+
+		if room["name"] == "shaft":
+			# 管道井：整块实体，从地到顶
+			_add_box("shaft", Vector3(cx, WALL_H * 0.5, cz),
+				Vector3(rect.size.x, WALL_H, rect.size.y), _mat_wall, true)
+			continue
+
+		var mat: Material = _mat_tile if room["name"] in ["bath", "kitchen"] else _mat_floor
+		_add_box("floor_" + str(room["name"]), Vector3(cx, -0.05, cz),
+			Vector3(rect.size.x, 0.1, rect.size.y), mat, true)
+		_add_box("ceiling_" + str(room["name"]), Vector3(cx, WALL_H + 0.05, cz),
+			Vector3(rect.size.x, 0.1, rect.size.y), _mat_ceil, false)
+
+
+# ---------------- 墙与洞口 ----------------
+
+func _build_walls() -> void:
+	for wall in WALLS:
+		_build_wall(wall)
+
+
+func _build_wall(wall: Dictionary) -> void:
+	var from := Vector2(wall["from"].x * PLAN_SCALE_X, wall["from"].y * PLAN_SCALE_Z)
+	var to := Vector2(wall["to"].x * PLAN_SCALE_X, wall["to"].y * PLAN_SCALE_Z)
+	var openings: Array = _scaled_openings(wall, from, to)
+
+	var length := from.distance_to(to)
+	var dir := (to - from) / length
+	var horizontal: bool = absf(dir.x) > absf(dir.y)
+
+	# 1) 实墙段：洞与洞之间
+	var cursor := 0.0
+	var spans: Array = []
+	for opening in openings:
+		var a: float = opening["at"][0]
+		var b: float = opening["at"][1]
+		if a - cursor > EPS:
+			spans.append([cursor, a])
+		cursor = b
+	if length - cursor > EPS:
+		spans.append([cursor, length])
+
+	for span in spans:
+		var s0: float = span[0]
+		var s1: float = span[1]
+		_build_wall_piece(from, dir, s0, s1, WALL_H, 0.0, horizontal)
+
+	# 2) 洞口
+	for opening in openings:
+		var a: float = opening["at"][0]
+		var b: float = opening["at"][1]
+		var kind: String = opening.get("type", "door")
+		var top := DOOR_H
+		if kind == "window":
+			top = WIN_HEAD
+			# 窗台墙
+			_build_wall_piece(from, dir, a, b, WIN_SILL, 0.0, horizontal)
+			# 窗楣
+			_build_wall_piece(from, dir, a, b, WALL_H - WIN_HEAD, WIN_HEAD, horizontal)
+			_build_window(from, dir, a, b, horizontal)
+		elif kind == "door":
+			_build_wall_piece(from, dir, a, b, WALL_H - DOOR_H, DOOR_H, horizontal)
+			_build_casing(from, dir, a, b, DOOR_H, horizontal)
+			_build_door_leaf(from, dir, a, b, int(opening.get("swing", 1)), horizontal, \
+			int(opening.get("hinge", 1)))
+		else:  # open：只留上方墙体，不做门套不做门扇
+			_build_wall_piece(from, dir, a, b, WALL_H - OPEN_HEAD, OPEN_HEAD, horizontal)
+
+
+func _scaled_rect(rect: Rect2) -> Rect2:
+	return Rect2(rect.position.x * PLAN_SCALE_X, rect.position.y * PLAN_SCALE_Z,
+		rect.size.x * PLAN_SCALE_X, rect.size.y * PLAN_SCALE_Z)
+
+
+func _scaled_openings(wall: Dictionary, sfrom: Vector2, sto: Vector2) -> Array:
+	# 开洞位置随墙段长度缩放；门/窗是"真实构件"，宽度不放大，只挪中心
+	var unscaled_len: float = wall["from"].distance_to(wall["to"])
+	var factor: float = sfrom.distance_to(sto) / unscaled_len
+	var out := []
+	for op in wall.get("openings", []):
+		var a: float = op["at"][0] * factor
+		var b: float = op["at"][1] * factor
+		var kind: String = op.get("type", "door")
+		if kind == "door" or kind == "window":
+			var w := float(op["at"][1]) - float(op["at"][0])
+			var c := (a + b) * 0.5
+			a = c - w * 0.5
+			b = c + w * 0.5
+		out.append({"type": kind, "at": [a, b], "swing": int(op.get("swing", 1)),
+			"hinge": int(op.get("hinge", 1))})
+	return out
+
+
+func _build_wall_piece(from: Vector2, dir: Vector2, s0: float, s1: float,
+		height: float, base_y: float, horizontal: bool) -> void:
+	var a: Vector2 = from + dir * s0
+	var b: Vector2 = from + dir * s1
+	var center: Vector2 = (a + b) * 0.5
+	var seg_len: float = s1 - s0
+	if seg_len <= EPS or height <= EPS:
+		return
+
+	var size := Vector3(seg_len, height, WALL_T) if horizontal else Vector3(WALL_T, height, seg_len)
+	var pos := Vector3(center.x, base_y + height * 0.5, center.y)
+	_add_box("wall", pos, size, _mat_wall, base_y < EPS)
+
+	# 踢脚线：只贴在实墙、且只贴落地的那些
+	if base_y < EPS and height > 1.0:
+		var skirt_size := Vector3(seg_len, SKIRT_H, WALL_T + SKIRT_OUT * 2.0) if horizontal \
+			else Vector3(WALL_T + SKIRT_OUT * 2.0, SKIRT_H, seg_len)
+		_add_box("skirting", Vector3(center.x, SKIRT_H * 0.5, center.y), skirt_size, _mat_wood, false)
+
+
+func _build_casing(from: Vector2, dir: Vector2, a: float, b: float,
+		door_h: float, horizontal: bool) -> void:
+	# 门套：只留两侧竖条（精简构件），比墙面略凸
+	var jamb := 0.04
+	var depth := WALL_T + 0.02
+	var p0: Vector2 = from + dir * a
+	var p1: Vector2 = from + dir * b
+	var mid: Vector2 = (p0 + p1) * 0.5
+	var width: float = b - a
+
+	if horizontal:
+		_add_box("casing_l", Vector3(p0.x - jamb * 0.5, door_h * 0.5, p0.y),
+			Vector3(jamb, door_h, depth), _mat_white, false)
+		_add_box("casing_r", Vector3(p1.x + jamb * 0.5, door_h * 0.5, p1.y),
+			Vector3(jamb, door_h, depth), _mat_white, false)
+	else:
+		_add_box("casing_l", Vector3(p0.x, door_h * 0.5, p0.y - jamb * 0.5),
+			Vector3(depth, door_h, jamb), _mat_white, false)
+		_add_box("casing_r", Vector3(p1.x, door_h * 0.5, p1.y + jamb * 0.5),
+			Vector3(depth, door_h, jamb), _mat_white, false)
+
+
+func _build_door_leaf(from: Vector2, dir: Vector2, a: float, b: float,
+		swing: int, horizontal: bool, hinge_end: int = 1) -> void:
+	# 门扇打开后平靠在门洞旁的墙上（真实开门的常态），不再竖在门洞里挡视线。
+	# hinge_end = 1 铰链在起点端（门扇往 -dir 倒）；-1 在终点端（往 +dir 倒）。
+	var leaf_w: float = (b - a) - 0.03
+	var leaf_h := DOOR_H - 0.03
+	var hinge_t := b if hinge_end == -1 else a
+	var hinge: Vector2 = from + dir * hinge_t
+
+	# 门往房间哪一侧开：法线方向 = 墙面法线 * swing
+	var normal := Vector2(-dir.y, dir.x) * float(swing)
+
+	var pivot := Node3D.new()
+	pivot.name = "door_pivot"
+	# 离墙 0.05：门扇平靠时不与踢脚线（凸出 0.026）相交
+	pivot.position = Vector3(hinge.x + normal.x * (WALL_T * 0.5 + 0.05), 0.0,
+		hinge.y + normal.y * (WALL_T * 0.5 + 0.05))
+	# 局部 +X 指向门扇倒下的方向
+	var extend := 1.0 if hinge_end == 1 else -1.0
+	pivot.rotation.y = atan2(dir.y * extend, -dir.x * extend)
+	add_child(pivot)
+
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(leaf_w, leaf_h, 0.04)
+	var leaf := MeshInstance3D.new()
+	leaf.name = "door_leaf"
+	leaf.mesh = mesh
+	leaf.material_override = _mat_wood
+	leaf.position = Vector3(leaf_w * 0.5, leaf_h * 0.5, 0.0)
+	leaf.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pivot.add_child(leaf)
+
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = mesh.size
+	shape.shape = box
+	body.add_child(shape)
+	leaf.add_child(body)
+
+	# 把手：装在门扇外侧靠边缘
+	var handle := MeshInstance3D.new()
+	var handle_mesh := BoxMesh.new()
+	handle_mesh.size = Vector3(0.05, 0.05, 0.12)
+	handle.mesh = handle_mesh
+	handle.material_override = _mat_metal
+	handle.position = Vector3(leaf_w * 0.5 - 0.09, 0.0, 0.055)
+	leaf.add_child(handle)
+
+
+func _build_window(from: Vector2, dir: Vector2, a: float, b: float, horizontal: bool) -> void:
+	var p0: Vector2 = from + dir * a
+	var p1: Vector2 = from + dir * b
+	var mid: Vector2 = (p0 + p1) * 0.5
+	var width: float = b - a
+	var mid_y := (WIN_SILL + WIN_HEAD) * 0.5
+	var glass_h := WIN_HEAD - WIN_SILL
+
+	if horizontal:
+		_add_box("win_glass", Vector3(mid.x, mid_y, mid.y),
+			Vector3(width, glass_h, 0.03), _mat_glass, false)
+		_add_box("win_sill", Vector3(mid.x, WIN_SILL + 0.02, mid.y),
+			Vector3(width + 0.16, 0.05, WALL_T + 0.18), _mat_white, false)
+	else:
+		_add_box("win_glass", Vector3(mid.x, mid_y, mid.y),
+			Vector3(0.03, glass_h, width), _mat_glass, false)
+		_add_box("win_sill", Vector3(mid.x, WIN_SILL + 0.02, mid.y),
+			Vector3(WALL_T + 0.18, 0.05, width + 0.16), _mat_white, false)
+
+
+# ---------------- 灯光 ----------------
+
+func _build_lights() -> void:
+	var spots := {
+		"master": Vector3(1.8, WALL_H - 0.2, 6.4),
+		"second": Vector3(1.8, WALL_H - 0.2, 1.65),
+		"living": Vector3(5.5, WALL_H - 0.2, 6.4),
+		"dining": Vector3(9.1, WALL_H - 0.2, 6.9),
+		"kitchen": Vector3(9.1, WALL_H - 0.2, 3.8),
+		"corridor": Vector3(5.4, WALL_H - 0.2, 3.9),
+		"corridor_w": Vector3(1.8, WALL_H - 0.2, 3.9),
+		"bath": Vector3(5.5, WALL_H - 0.2, 2.15),
+	}
+	for key in spots:
+		var at: Vector3 = Vector3(spots[key].x * PLAN_SCALE_X, spots[key].y, spots[key].z * PLAN_SCALE_Z)
+		var light := OmniLight3D.new()
+		light.name = "lamp_" + str(key)
+		light.position = at
+		light.light_color = Color(1.0, 0.88, 0.72)
+		light.light_energy = 0.75
+		light.omni_range = 4.8
+		light.shadow_enabled = true
+		add_child(light)
+
+		var shade := CylinderMesh.new()
+		shade.top_radius = 0.17
+		shade.bottom_radius = 0.19
+		shade.height = 0.1
+		var shade_node := MeshInstance3D.new()
+		shade_node.mesh = shade
+		shade_node.material_override = _mat_lamp
+		shade_node.position = at + Vector3(0, 0.16, 0)
+		shade_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(shade_node)
+
+	var sun := DirectionalLight3D.new()
+	sun.name = "sun"
+	sun.rotation_degrees = Vector3(-30, 90, 0)
+	sun.light_color = Color(1.0, 0.97, 0.92)
+	sun.light_energy = 1.5
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 26.0
+	sun.directional_shadow_blend_splits = true
+	add_child(sun)
+
+
+# ---------------- 构件 ----------------
+
+func _add_box(name: String, pos: Vector3, size: Vector3, mat: Material, collide: bool) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	var instance := MeshInstance3D.new()
+	instance.name = name
+	instance.mesh = mesh
+	instance.material_override = mat
+	instance.position = pos
+	add_child(instance)
+
+	if collide:
+		var body := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = size
+		shape.shape = box
+		body.add_child(shape)
+		instance.add_child(body)
+
+	return instance

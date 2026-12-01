@@ -84,6 +84,20 @@ flat = true
 text = "显示"
 metadata/tab = 0
 
+[node name="Indicator" type="ColorRect" parent="Content/Column/Tabs/Tab0"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -2.0
+offset_right = -10.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.612, 0.561, 0.451, 1)
+
 [node name="Tab1" type="Button" parent="Content/Column/Tabs"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.96, 0.94, 0.9, 1)
@@ -95,6 +109,20 @@ theme_override_styles/focus = SubResource("StyleBoxEmpty_value")
 flat = true
 text = "画质"
 metadata/tab = 1
+
+[node name="Indicator" type="ColorRect" parent="Content/Column/Tabs/Tab1"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -2.0
+offset_right = -10.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.612, 0.561, 0.451, 1)
 
 [node name="Tab2" type="Button" parent="Content/Column/Tabs"]
 layout_mode = 2
@@ -108,6 +136,20 @@ flat = true
 text = "音频"
 metadata/tab = 2
 
+[node name="Indicator" type="ColorRect" parent="Content/Column/Tabs/Tab2"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -2.0
+offset_right = -10.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.612, 0.561, 0.451, 1)
+
 [node name="Tab3" type="Button" parent="Content/Column/Tabs"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.96, 0.94, 0.9, 1)
@@ -120,6 +162,20 @@ flat = true
 text = "内容"
 metadata/tab = 3
 
+[node name="Indicator" type="ColorRect" parent="Content/Column/Tabs/Tab3"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -2.0
+offset_right = -10.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.612, 0.561, 0.451, 1)
+
 [node name="Tab4" type="Button" parent="Content/Column/Tabs"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.96, 0.94, 0.9, 1)
@@ -131,6 +187,20 @@ theme_override_styles/focus = SubResource("StyleBoxEmpty_value")
 flat = true
 text = "操作"
 metadata/tab = 4
+
+[node name="Indicator" type="ColorRect" parent="Content/Column/Tabs/Tab4"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -2.0
+offset_right = -10.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.612, 0.561, 0.451, 1)
 
 [node name="SpacerTabs" type="Control" parent="Content/Column"]
 custom_minimum_size = Vector2(0, 16)
@@ -145,31 +215,31 @@ theme_override_constants/separation = 0
 visible = false
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_constants/separation = 10
+theme_override_constants/separation = 14
 
 [node name="Graphics" type="VBoxContainer" parent="Content/Column/Pages"]
 visible = false
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_constants/separation = 10
+theme_override_constants/separation = 14
 
 [node name="Audio" type="VBoxContainer" parent="Content/Column/Pages"]
 visible = false
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_constants/separation = 10
+theme_override_constants/separation = 14
 
 [node name="Content" type="VBoxContainer" parent="Content/Column/Pages"]
 visible = false
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_constants/separation = 10
+theme_override_constants/separation = 14
 
 [node name="Controls" type="VBoxContainer" parent="Content/Column/Pages"]
 visible = false
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_constants/separation = 10
+theme_override_constants/separation = 14
 [node name="display_resolution" type="HBoxContainer" parent="Content/Column/Pages/Display"]
 layout_mode = 2
 theme_override_constants/separation = 0
@@ -250,6 +320,61 @@ flat = true
 text = "—"
 alignment = 0
 metadata/setting = "display_vsync"
+
+[node name="display_fov" type="HBoxContainer" parent="Content/Column/Pages/Display"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Label" type="Label" parent="Content/Column/Pages/Display/display_fov"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.58, 0.565, 0.53, 1)
+theme_override_font_sizes/font_size = 18
+text = "视场角"
+
+[node name="Slider" type="HSlider" parent="Content/Column/Pages/Display/display_fov"]
+custom_minimum_size = Vector2(280, 24)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 55
+max_value = 95
+step = 1
+value = 68
+metadata/setting = "display_fov"
+
+[node name="Value" type="Label" parent="Content/Column/Pages/Display/display_fov"]
+custom_minimum_size = Vector2(70, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.912, 0.892, 0.848, 1)
+theme_override_font_sizes/font_size = 18
+text = "—"
+horizontal_alignment = 2
+
+[node name="ApplyRow" type="HBoxContainer" parent="Content/Column/Pages/Display"]
+layout_mode = 2
+size_flags_horizontal = 0
+theme_override_constants/separation = 18
+
+[node name="Apply" type="Button" parent="Content/Column/Pages/Display/ApplyRow"]
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.87, 0.8, 1)
+theme_override_colors/font_disabled_color = Color(0.4, 0.39, 0.36, 1)
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("StyleBoxEmpty_value")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_value")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_value")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_value")
+flat = true
+text = "应用"
+alignment = 0
+
+[node name="Dirty" type="Label" parent="Content/Column/Pages/Display/ApplyRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.74, 0.64, 0.45, 1)
+theme_override_font_sizes/font_size = 13
+text = ""
 
 [node name="graphics_quality" type="HBoxContainer" parent="Content/Column/Pages/Graphics"]
 layout_mode = 2
@@ -334,7 +459,7 @@ metadata/setting = "graphics_upscaler"
 
 [node name="graphics_scale" type="HBoxContainer" parent="Content/Column/Pages/Graphics"]
 layout_mode = 2
-theme_override_constants/separation = 0
+theme_override_constants/separation = 14
 
 [node name="Label" type="Label" parent="Content/Column/Pages/Graphics/graphics_scale"]
 custom_minimum_size = Vector2(180, 0)
@@ -343,25 +468,28 @@ theme_override_colors/font_color = Color(0.58, 0.565, 0.53, 1)
 theme_override_font_sizes/font_size = 18
 text = "渲染比例"
 
-[node name="Value" type="Button" parent="Content/Column/Pages/Graphics/graphics_scale"]
-custom_minimum_size = Vector2(240, 0)
+[node name="Slider" type="HSlider" parent="Content/Column/Pages/Graphics/graphics_scale"]
+custom_minimum_size = Vector2(280, 24)
 layout_mode = 2
-size_flags_horizontal = 0
-theme_override_colors/font_color = Color(0.912, 0.892, 0.848, 1)
-theme_override_colors/font_disabled_color = Color(0.42, 0.41, 0.38, 1)
-theme_override_font_sizes/font_size = 18
-theme_override_styles/normal = SubResource("StyleBoxEmpty_value")
-theme_override_styles/hover = SubResource("StyleBoxEmpty_value")
-theme_override_styles/pressed = SubResource("StyleBoxEmpty_value")
-theme_override_styles/focus = SubResource("StyleBoxEmpty_value")
-flat = true
-text = "—"
-alignment = 0
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 0.5
+max_value = 1.0
+step = 0.01
+value = 0.85
 metadata/setting = "graphics_scale"
+
+[node name="Value" type="Label" parent="Content/Column/Pages/Graphics/graphics_scale"]
+custom_minimum_size = Vector2(70, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.912, 0.892, 0.848, 1)
+theme_override_font_sizes/font_size = 18
+text = "—"
+horizontal_alignment = 2
 
 [node name="audio_music" type="HBoxContainer" parent="Content/Column/Pages/Audio"]
 layout_mode = 2
-theme_override_constants/separation = 0
+theme_override_constants/separation = 14
 
 [node name="Label" type="Label" parent="Content/Column/Pages/Audio/audio_music"]
 custom_minimum_size = Vector2(180, 0)
@@ -370,25 +498,28 @@ theme_override_colors/font_color = Color(0.58, 0.565, 0.53, 1)
 theme_override_font_sizes/font_size = 18
 text = "音乐音量"
 
-[node name="Value" type="Button" parent="Content/Column/Pages/Audio/audio_music"]
-custom_minimum_size = Vector2(240, 0)
+[node name="Slider" type="HSlider" parent="Content/Column/Pages/Audio/audio_music"]
+custom_minimum_size = Vector2(280, 24)
 layout_mode = 2
-size_flags_horizontal = 0
-theme_override_colors/font_color = Color(0.912, 0.892, 0.848, 1)
-theme_override_colors/font_disabled_color = Color(0.42, 0.41, 0.38, 1)
-theme_override_font_sizes/font_size = 18
-theme_override_styles/normal = SubResource("StyleBoxEmpty_value")
-theme_override_styles/hover = SubResource("StyleBoxEmpty_value")
-theme_override_styles/pressed = SubResource("StyleBoxEmpty_value")
-theme_override_styles/focus = SubResource("StyleBoxEmpty_value")
-flat = true
-text = "—"
-alignment = 0
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 0
+max_value = 100
+step = 1
+value = 80
 metadata/setting = "audio_music"
+
+[node name="Value" type="Label" parent="Content/Column/Pages/Audio/audio_music"]
+custom_minimum_size = Vector2(70, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.912, 0.892, 0.848, 1)
+theme_override_font_sizes/font_size = 18
+text = "—"
+horizontal_alignment = 2
 
 [node name="audio_sfx" type="HBoxContainer" parent="Content/Column/Pages/Audio"]
 layout_mode = 2
-theme_override_constants/separation = 0
+theme_override_constants/separation = 14
 
 [node name="Label" type="Label" parent="Content/Column/Pages/Audio/audio_sfx"]
 custom_minimum_size = Vector2(180, 0)
@@ -397,21 +528,24 @@ theme_override_colors/font_color = Color(0.58, 0.565, 0.53, 1)
 theme_override_font_sizes/font_size = 18
 text = "界面音效"
 
-[node name="Value" type="Button" parent="Content/Column/Pages/Audio/audio_sfx"]
-custom_minimum_size = Vector2(240, 0)
+[node name="Slider" type="HSlider" parent="Content/Column/Pages/Audio/audio_sfx"]
+custom_minimum_size = Vector2(280, 24)
 layout_mode = 2
-size_flags_horizontal = 0
-theme_override_colors/font_color = Color(0.912, 0.892, 0.848, 1)
-theme_override_colors/font_disabled_color = Color(0.42, 0.41, 0.38, 1)
-theme_override_font_sizes/font_size = 18
-theme_override_styles/normal = SubResource("StyleBoxEmpty_value")
-theme_override_styles/hover = SubResource("StyleBoxEmpty_value")
-theme_override_styles/pressed = SubResource("StyleBoxEmpty_value")
-theme_override_styles/focus = SubResource("StyleBoxEmpty_value")
-flat = true
-text = "—"
-alignment = 0
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 0
+max_value = 100
+step = 1
+value = 80
 metadata/setting = "audio_sfx"
+
+[node name="Value" type="Label" parent="Content/Column/Pages/Audio/audio_sfx"]
+custom_minimum_size = Vector2(70, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.912, 0.892, 0.848, 1)
+theme_override_font_sizes/font_size = 18
+text = "—"
+horizontal_alignment = 2
 
 [node name="content_gore" type="HBoxContainer" parent="Content/Column/Pages/Content"]
 layout_mode = 2
@@ -520,11 +654,71 @@ theme_override_colors/font_color = Color(0.74, 0.64, 0.45, 1)
 theme_override_font_sizes/font_size = 13
 text = ""
 
-[node name="Resource" type="Label" parent="Content/Column/Pages/Graphics"]
+[node name="Resource" type="VBoxContainer" parent="Content/Column/Pages/Graphics"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="VramRow" type="HBoxContainer" parent="Content/Column/Pages/Graphics/Resource"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Tag" type="Label" parent="Content/Column/Pages/Graphics/Resource/VramRow"]
+custom_minimum_size = Vector2(40, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.44, 0.428, 0.4, 1)
 theme_override_font_sizes/font_size = 13
-text = "显存 —　·　内存 —"
+text = "显存"
+
+[node name="VramBg" type="ColorRect" parent="Content/Column/Pages/Graphics/Resource/VramRow"]
+custom_minimum_size = Vector2(150, 4)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+color = Color(0.9, 0.88, 0.84, 0.09)
+
+[node name="VramFill" type="ColorRect" parent="Content/Column/Pages/Graphics/Resource/VramRow/VramBg"]
+layout_mode = 0
+offset_right = 2.0
+offset_bottom = 4.0
+mouse_filter = 2
+color = Color(0.9, 0.88, 0.84, 0.5)
+
+[node name="VramVal" type="Label" parent="Content/Column/Pages/Graphics/Resource/VramRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.52, 0.505, 0.47, 1)
+theme_override_font_sizes/font_size = 13
+text = "—"
+
+[node name="RamRow" type="HBoxContainer" parent="Content/Column/Pages/Graphics/Resource"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Tag" type="Label" parent="Content/Column/Pages/Graphics/Resource/RamRow"]
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.44, 0.428, 0.4, 1)
+theme_override_font_sizes/font_size = 13
+text = "内存"
+
+[node name="RamBg" type="ColorRect" parent="Content/Column/Pages/Graphics/Resource/RamRow"]
+custom_minimum_size = Vector2(150, 4)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+color = Color(0.9, 0.88, 0.84, 0.09)
+
+[node name="RamFill" type="ColorRect" parent="Content/Column/Pages/Graphics/Resource/RamRow/RamBg"]
+layout_mode = 0
+offset_right = 2.0
+offset_bottom = 4.0
+mouse_filter = 2
+color = Color(0.9, 0.88, 0.84, 0.5)
+
+[node name="RamVal" type="Label" parent="Content/Column/Pages/Graphics/Resource/RamRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.52, 0.505, 0.47, 1)
+theme_override_font_sizes/font_size = 13
+text = "—"
 
 [node name="GoreHint" type="Label" parent="Content/Column/Pages/Content"]
 custom_minimum_size = Vector2(580, 0)
@@ -532,14 +726,6 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.52, 0.5, 0.465, 1)
 theme_override_font_sizes/font_size = 13
 text = "关闭后，自残与发作相关画面改用留白、遮挡或声音替代；剧情与进程不受影响。"
-autowrap_mode = 3
-
-[node name="ControlsHint" type="Label" parent="Content/Column/Pages/Controls"]
-custom_minimum_size = Vector2(580, 0)
-layout_mode = 2
-theme_override_colors/font_color = Color(0.46, 0.445, 0.412, 1)
-theme_override_font_sizes/font_size = 13
-text = "视角与键位会在后续版本开放；这里先把位置留好，避免以后推翻版式。"
 autowrap_mode = 3
 
 [node name="SpacerBottom" type="Control" parent="Content/Column"]
@@ -560,8 +746,3 @@ flat = true
 text = "返回"
 alignment = 0
 
-[node name="Hint" type="Label" parent="Content/Column"]
-custom_minimum_size = Vector2(0, 30)
-layout_mode = 2
-theme_override_colors/font_color = Color(0.44, 0.425, 0.395, 1)
-theme_override_font_sizes/font_size = 13

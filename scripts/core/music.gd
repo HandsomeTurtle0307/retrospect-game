@@ -13,6 +13,9 @@ var _tween: Tween
 
 
 func _ready() -> void:
+	# 暂停菜单打开时（树暂停）音效服务仍需可用
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
 	_ensure_bus()
 	_player = AudioStreamPlayer.new()
 	_player.stream = TRACK

@@ -22,6 +22,9 @@ var _cursor := 0
 
 
 func _ready() -> void:
+	# 暂停菜单打开时（树暂停）音效服务仍需可用
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
 	_ensure_bus()
 	apply_volume(GameSettings.sfx_volume)
 

@@ -1,0 +1,114 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/pause_menu.gd" id="1_script"]
+[ext_resource type="Theme" path="res://themes/ui_theme.tres" id="2_theme"]
+[ext_resource type="FontFile" path="res://assets/fonts/NotoSansSC-Bold.otf" id="3_bold"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_item"]
+content_margin_left = 0.0
+content_margin_top = 10.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
+
+[node name="PauseMenu" type="CanvasLayer"]
+process_mode = 3
+layer = 20
+script = ExtResource("1_script")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+color = Color(0.05, 0.05, 0.055, 0.55)
+
+[node name="Content" type="MarginContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 150
+theme_override_constants/margin_right = 0
+theme_override_constants/margin_bottom = 0
+
+[node name="Column" type="VBoxContainer" parent="Content"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="TitleBlock" type="VBoxContainer" parent="Content/Column"]
+layout_mode = 2
+size_flags_horizontal = 0
+theme_override_constants/separation = 4
+
+[node name="Title" type="Label" parent="Content/Column/TitleBlock"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.867, 0.843, 0.792, 1)
+theme_override_font_sizes/font_size = 46
+theme_override_fonts/font = ExtResource("3_bold")
+text = "暂停"
+
+[node name="Subtitle" type="Label" parent="Content/Column/TitleBlock"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.416, 0.4, 0.369, 1)
+theme_override_font_sizes/font_size = 12
+text = "P A U S E D"
+
+[node name="Spacer" type="Control" parent="Content/Column"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+
+[node name="BtnResume" type="Button" parent="Content/Column"]
+layout_mode = 2
+size_flags_horizontal = 0
+theme_override_colors/font_color = Color(0.9, 0.88, 0.836, 1)
+theme_override_font_sizes/font_size = 24
+theme_override_styles/normal = SubResource("StyleBoxEmpty_item")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_item")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_item")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_item")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_item")
+flat = true
+text = "继续游戏"
+alignment = 0
+
+[node name="BtnSettings" type="Button" parent="Content/Column"]
+layout_mode = 2
+size_flags_horizontal = 0
+theme_override_colors/font_color = Color(0.9, 0.88, 0.836, 1)
+theme_override_font_sizes/font_size = 24
+theme_override_styles/normal = SubResource("StyleBoxEmpty_item")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_item")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_item")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_item")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_item")
+flat = true
+text = "设置"
+alignment = 0
+
+[node name="BtnQuit" type="Button" parent="Content/Column"]
+layout_mode = 2
+size_flags_horizontal = 0
+theme_override_colors/font_color = Color(0.9, 0.88, 0.836, 1)
+theme_override_font_sizes/font_size = 24
+theme_override_styles/normal = SubResource("StyleBoxEmpty_item")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_item")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_item")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_item")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_item")
+flat = true
+text = "返回主菜单"
+alignment = 0
+
+[node name="SpacerBottom" type="Control" parent="Content/Column"]
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+
+[node name="Hint" type="Label" parent="Content/Column"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.44, 0.425, 0.395, 1)
+theme_override_font_sizes/font_size = 13
+text = "Esc 继续"

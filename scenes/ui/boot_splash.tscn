@@ -147,6 +147,66 @@ theme_override_font_sizes/font_size = 13
 text = "本作以 GNU GPL v3.0 发布"
 
 
+[node name="S2" type="MarginContainer" parent="Screens"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Stack" type="VBoxContainer" parent="Screens/S2"]
+custom_minimum_size = Vector2(900, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="Kicker" type="Label" parent="Screens/S2/Stack"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.56, 0.52, 0.455, 1)
+theme_override_font_sizes/font_size = 13
+text = "P H O T O S E N S I T I V I T Y"
+horizontal_alignment = 1
+
+[node name="Title" type="Label" parent="Screens/S2/Stack"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.925, 0.905, 0.862, 1)
+theme_override_font_sizes/font_size = 44
+theme_override_fonts/font = ExtResource("6_bold")
+text = "警告：请在游戏前阅读"
+horizontal_alignment = 1
+
+[node name="P1" type="Label" parent="Screens/S2/Stack"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.742, 0.7, 1)
+theme_override_font_sizes/font_size = 18
+theme_override_constants/line_spacing = 10
+text = "当暴露在特定光影图案或闪光光亮下时，有极小部分人群会引发癫痫。这种情形可能是由于某些未查出的癫痫症状引起，即使该人员并没有患癫痫病史也有可能造成此类病症。"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="P2" type="Label" parent="Screens/S2/Stack"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.742, 0.7, 1)
+theme_override_font_sizes/font_size = 18
+theme_override_constants/line_spacing = 10
+text = "如果您的家人或任何家庭成员曾有过类似症状，请在进行游戏前咨询您的医生或医师。"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="P3" type="Label" parent="Screens/S2/Stack"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.742, 0.7, 1)
+theme_override_font_sizes/font_size = 18
+theme_override_constants/line_spacing = 10
+text = "如果您在游戏过程中出现任何症状，包括头晕、目眩、眼部或肌肉抽搐、失去意识、失去方向感、抽搐、或出现任何自己无法控制的动作，请立即停止游戏并在继续游戏前咨询您的医生或医师。"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+
 [node name="S3" type="MarginContainer" parent="Screens"]
 layout_mode = 1
 anchors_preset = 15
@@ -184,7 +244,7 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.76, 0.742, 0.7, 1)
 theme_override_font_sizes/font_size = 21
 theme_override_constants/line_spacing = 12
-text = "本作包含与心理疾病相关的暗黑情节，可能涉及自伤、发作与血腥元素的表现。"
+text = "本作品包含与心理疾病相关的暗黑情节，可能涉及自伤、病情发作和血腥元素以及暴力思想的标签。"
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -193,7 +253,7 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.72, 0.702, 0.662, 1)
 theme_override_font_sizes/font_size = 21
 theme_override_constants/line_spacing = 12
-text = "这些内容用于呈现患者的真实状态，而非渲染或倡导。"
+text = "这些内容用来呈现患者的真实生活状态，契合游戏目标，而不是过度渲染、夸大或宣扬、倡导。"
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -202,7 +262,7 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.72, 0.702, 0.662, 1)
 theme_override_font_sizes/font_size = 21
 theme_override_constants/line_spacing = 12
-text = "本作无意冒犯任何正在经历心理疾病的人——作者本人也是其中之一。"
+text = "本作无意冒犯任何正在受困于心理疾病的人，作者本人也是其中之一。相反，本作是为了体现出真实的生活状态。"
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -211,7 +271,7 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.72, 0.702, 0.662, 1)
 theme_override_font_sizes/font_size = 21
 theme_override_constants/line_spacing = 12
-text = "如感到不适，请谨慎游玩，并随时离开。暂停与存档，永远是你的权利。"
+text = "请在游玩之前仔细斟酌考虑，而不要逞强。如果你对这类内容感到不适，请谨慎游玩，或是直接退出。"
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -221,22 +281,6 @@ layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 2
 color = Color(0.62, 0.58, 0.5, 0.16)
-
-[node name="Epilepsy" type="Label" parent="Screens/S3/Stack"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.52, 0.5, 0.462, 1)
-theme_override_font_sizes/font_size = 16
-theme_override_constants/line_spacing = 8
-text = "光敏性癫痫警告：画面可能包含闪烁、高对比与快速变化的光效。有相关病史者请谨慎游玩。"
-horizontal_alignment = 1
-autowrap_mode = 3
-
-[node name="Divider2" type="ColorRect" parent="Screens/S3/Stack"]
-custom_minimum_size = Vector2(900, 1)
-layout_mode = 2
-size_flags_horizontal = 4
-mouse_filter = 2
-color = Color(0.62, 0.58, 0.5, 0.12)
 
 [node name="AISpacer" type="Control" parent="Screens/S3/Stack"]
 custom_minimum_size = Vector2(0, 6)
@@ -286,6 +330,11 @@ layout_mode = 2
 color = Color(0.9, 0.88, 0.84, 0.2)
 
 [node name="Dash2" type="ColorRect" parent="Progress"]
+custom_minimum_size = Vector2(38, 3)
+layout_mode = 2
+color = Color(0.9, 0.88, 0.84, 0.2)
+
+[node name="Dash3" type="ColorRect" parent="Progress"]
 custom_minimum_size = Vector2(38, 3)
 layout_mode = 2
 color = Color(0.9, 0.88, 0.84, 0.2)

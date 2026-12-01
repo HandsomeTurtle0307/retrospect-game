@@ -1,5 +1,5 @@
 extends Control
-## 启动页：四段式（项目徽标 → 引擎与托管 → 许可 → 内容提示），任意键跳过"当前这一页"。
+## 启动页：四段式（项目徽标 → 引擎与托管 → 光敏警告 → 内容提示），任意键跳过"当前这一页"。
 ##
 ## 第二屏有一段专门的入场编排：
 ##   一条竖线先出现 → 向右滑 → 左侧浮出 Godot 标志 → 标志与线一起向左归位
@@ -11,7 +11,7 @@ const MAIN_MENU := "res://scenes/ui/main_menu.tscn"
 const FADE_IN := 0.55
 const FADE_OUT := 0.42
 const RISE := 10.0
-const HOLDS := [3.8, 4.8, 8.2]
+const HOLDS := [3.8, 4.8, 8.5, 8.2]  # 光敏警告与内容提示文字长，停留给足阅读时间
 
 # 第二屏的版式常量（设计分辨率 1600×900）
 const LOGO_SIZE := Vector2(340, 138)
@@ -22,7 +22,7 @@ const SLIDE := 178.0     # 竖线第一段向右滑动的距离
 const REPO_WIDTH := 200.0
 
 @onready var screens: Control = $Screens
-@onready var dash_nodes: Array[Node] = [$Progress/Dash0, $Progress/Dash1, $Progress/Dash2]
+@onready var dash_nodes: Array[Node] = [$Progress/Dash0, $Progress/Dash1, $Progress/Dash2, $Progress/Dash3]
 @onready var hint: Label = $Hint
 
 @onready var s1: Control = $Screens/S1
@@ -73,8 +73,10 @@ func _run() -> void:
 
 		if index == 1:
 			await _play_engine_intro()
+		elif index == 0:
+			await _play_title_intro(screen)
 		else:
-			await _fade_in(screen)
+			await _fade_in_staggered(screen)
 
 		if not _advance:
 			await _hold(HOLDS[index] if index < HOLDS.size() else 3.0)
@@ -128,8 +130,16 @@ func _play_engine_intro() -> void:
 	s1_credit.modulate.a = 0.0
 	s1_license.modulate.a = 0.0
 
-	# 1. 竖线浮出
-	await _tween_prop(s1_rule, "modulate:a", 1.0, 0.30)
+	# 1. 竖线从中心向上生长
+	s1_rule.modulate.a = 1.0
+	s1_rule.size = Vector2(1, 0)
+	s1_rule.position = Vector2(rule_final.x, rule_final.y + RULE_HEIGHT)
+	var grow := create_tween()
+	grow.set_parallel(true)
+	grow.set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+	grow.tween_property(s1_rule, "size:y", float(RULE_HEIGHT), 0.35)
+	grow.tween_property(s1_rule, "position:y", rule_final.y, 0.35)
+	await grow.finished
 	var lic := create_tween()
 	lic.tween_property(s1_license, "modulate:a", 1.0, 0.6)
 	if _advance:
@@ -203,6 +213,81 @@ func _fade_in(screen: Control) -> void:
 	tween.set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
 	tween.tween_property(screen, "modulate:a", 1.0, FADE_IN)
 	tween.tween_property(screen, "position", base, FADE_IN + 0.1)
+	await tween.finished
+
+
+func _play_title_intro(screen: Control) -> void:
+	# 第一屏编排：标题逐字浮现 → 分隔线从中心生长 → 英文名落款
+	var title: Label = screen.get_node("Stack/Mark")
+	var subtitle: Label = screen.get_node("Stack/Latin")
+	var rule: ColorRect = screen.get_node("Stack/Rule")
+	rule.custom_minimum_size.x = 0.0
+	subtitle.modulate.a = 0.0
+
+	await _fade_in(screen)
+
+	title.visible_characters = 0
+	var type_tween := create_tween()
+	type_tween.tween_property(title, "visible_characters", title.text.length(), 0.7)
+	await type_tween.finished
+
+	if _advance:
+		return _snap_title_intro(title, subtitle, rule)
+
+	await _expand_rule(screen)
+
+	var sub_tween := create_tween()
+	sub_tween.tween_property(subtitle, "modulate:a", 1.0, 0.45)
+	await sub_tween.finished
+
+
+func _snap_title_intro(title: Label, subtitle: Label, rule: ColorRect) -> void:
+	title.visible_characters = -1
+	subtitle.modulate.a = 1.0
+	rule.custom_minimum_size.x = 196.0
+
+
+func _expand_rule(screen: Control) -> void:
+	# 分隔线从中心向两侧生长 —— 第一屏唯一的"动"，点到为止
+	var rule: ColorRect = screen.get_node("Stack/Rule")
+	var full_width: float = rule.custom_minimum_size.x
+	if full_width <= 0.0:
+		full_width = 196.0
+	var tween := create_tween()
+	tween.set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+	tween.tween_property(rule, "custom_minimum_size:x", full_width, 0.55)
+	await tween.finished
+
+
+func _fade_in_staggered(screen: Control) -> void:
+	# 内容提示页：正文逐条浮现，引导阅读节奏（这一屏停留最久）
+	screen.visible = true
+	screen.modulate.a = 1.0
+	var base := screen.position
+	screen.position = base + Vector2(0, RISE)
+
+	var tween := create_tween()
+	tween.set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+	tween.tween_property(screen, "position", base, FADE_IN + 0.1)
+
+	var stack: Control = screen.get_node("Stack")
+	var children := stack.get_children()
+	for i in children.size():
+		var child: Control = children[i]
+		var t := create_tween()
+		t.tween_interval(0.10 + i * 0.13)
+		if child.name == "Title":
+			# 页面标题打字浮现
+			child.visible_characters = 0
+			t.tween_property(child, "visible_characters", child.text.length(), 0.55)
+		elif child is ColorRect:
+			# 分隔线从中心生长
+			var full: float = child.custom_minimum_size.x
+			child.custom_minimum_size.x = 0.0
+			t.tween_property(child, "custom_minimum_size:x", full, 0.45)
+		else:
+			child.modulate.a = 0.0
+			t.tween_property(child, "modulate:a", 1.0, 0.4)
 	await tween.finished
 
 
