@@ -96,6 +96,11 @@ var _mat_wood: StandardMaterial3D
 var _mat_white: StandardMaterial3D
 var _mat_metal: StandardMaterial3D
 var _mat_glass: StandardMaterial3D
+var _mat_fabric: StandardMaterial3D
+var _mat_screen: StandardMaterial3D
+var _mat_cardboard: StandardMaterial3D
+var _mat_porcelain: StandardMaterial3D
+var _mat_shower_glass: StandardMaterial3D
 var _mat_lamp: StandardMaterial3D
 var _mat_ceil: StandardMaterial3D
 
@@ -106,6 +111,7 @@ func _ready() -> void:
 	_build_floors()
 	_build_walls()
 	_build_lights()
+	_build_furniture()
 
 
 # ---------------- 材质 ----------------
@@ -115,6 +121,14 @@ func _make_materials() -> void:
 	_mat_floor = _pbr("brown_planks_05", Color(0.80, 0.75, 0.68), 0.55, 0.6)
 	_mat_tile = _pbr("interior_tiles", Color(0.95, 0.94, 0.92), 0.85, 0.6)
 	_mat_ceil = _solid(Color(0.95, 0.94, 0.92), 1.0)
+
+	_mat_fabric = _pbr("curly_teddy_natural", Color(0.92, 0.89, 0.84), 0.65, 0.5)
+	_mat_screen = _solid(Color(0.07, 0.075, 0.08), 0.15)
+	_mat_cardboard = _solid(Color(0.72, 0.60, 0.45), 0.9)
+	_mat_porcelain = _solid(Color(0.93, 0.93, 0.92), 0.25)
+	_mat_shower_glass = _solid(Color(0.85, 0.88, 0.92, 0.22), 0.08)
+	_mat_shower_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_mat_shower_glass.cull_mode = BaseMaterial3D.CULL_DISABLED
 
 	_mat_wood = _textured("wood_grain", Color(0.84, 0.81, 0.76), 0.55, 2.6, 0.22)
 	_mat_white = _textured("linen", Color(0.97, 0.96, 0.93), 0.9, 3.0, 0.12)
@@ -443,7 +457,7 @@ func _build_lights() -> void:
 
 # ---------------- 构件 ----------------
 
-func _add_box(name: String, pos: Vector3, size: Vector3, mat: Material, collide: bool) -> MeshInstance3D:
+func _add_box(name: String, pos: Vector3, size: Vector3, mat: Material, collide: bool, parent: Node = null) -> MeshInstance3D:
 	var mesh := BoxMesh.new()
 	mesh.size = size
 	var instance := MeshInstance3D.new()
@@ -451,7 +465,7 @@ func _add_box(name: String, pos: Vector3, size: Vector3, mat: Material, collide:
 	instance.mesh = mesh
 	instance.material_override = mat
 	instance.position = pos
-	add_child(instance)
+	(parent if parent != null else self).add_child(instance)
 
 	if collide:
 		var body := StaticBody3D.new()
@@ -463,3 +477,245 @@ func _add_box(name: String, pos: Vector3, size: Vector3, mat: Material, collide:
 		instance.add_child(body)
 
 	return instance
+
+
+# ---------------- 家具 ----------------
+## 位置用未缩放设计坐标（_fp 换算），尺寸是真实米数不随缩放。
+## 布置依据 .workbuddy/design/feelings.md 附带的龟龟批注。
+
+func _fp(x: float, z: float) -> Vector3:
+	return Vector3(x * PLAN_SCALE_X, 0.0, z * PLAN_SCALE_Z)
+
+
+func _furn_holder(name: String, x: float, z: float, rot_y: float) -> Node3D:
+	var holder := Node3D.new()
+	holder.name = name
+	holder.rotation.y = deg_to_rad(rot_y)
+	holder.position = _fp(x, z)
+	add_child(holder)
+	return holder
+
+
+func _merged_aabb(node: Node3D, xf: Transform3D) -> AABB:
+	var result := AABB(Vector3.ZERO, Vector3.ZERO)
+	var has := false
+	var t := xf * node.transform
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		if mi.mesh != null:
+			result = t * mi.mesh.get_aabb()
+			has = true
+	for c in node.get_children():
+		if c is Node3D:
+			var sub := _merged_aabb(c, t)
+			if sub.size != Vector3.ZERO:
+				result = sub if not has else result.merge(sub)
+				has = true
+	return result
+
+
+func _place_model(rel_path: String, x: float, z: float, rot_y: float = 0.0) -> Node3D:
+	var path := "res://assets/models/%s/%s_1k.gltf" % [rel_path, rel_path]
+	var packed: PackedScene = load(path)
+	if packed == null:
+		push_warning("missing model: " + path)
+		return null
+	var holder := Node3D.new()
+	holder.name = "prop_" + rel_path
+	var inst: Node3D = packed.instantiate()
+	holder.add_child(inst)
+	var aabb := _merged_aabb(inst, Transform3D.IDENTITY)
+	inst.position.y = -aabb.position.y  # 原点不在底部的模型落地
+	var size := aabb.size
+	var rot := wrapf(rot_y, 0.0, 360.0)
+	if absf(rot - 90.0) < 45.0 or absf(rot - 270.0) < 45.0:
+		size = Vector3(size.z, size.y, size.x)
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	shape.position = Vector3(0, size.y * 0.5 + 0.01, 0)
+	body.add_child(shape)
+	holder.add_child(body)
+	holder.rotation.y = deg_to_rad(rot)
+	holder.position = _fp(x, z)
+	add_child(holder)
+	return holder
+
+
+# ---- 程序化家具 ----
+
+func _build_bed(name: String, x: float, z: float, rot_y: float, width: float, length: float) -> void:
+	# 床头在局部 -z 方向；rot_y 控制床头朝向
+	var holder := _furn_holder(name, x, z, rot_y)
+	var hw := width * 0.5
+	var hl := length * 0.5
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			_add_box("leg", Vector3(sx * (hw - 0.05), 0.16, sz * (hl - 0.05)),
+				Vector3(0.07, 0.32, 0.07), _mat_wood, true, holder)
+	for sx in [-1.0, 1.0]:
+		_add_box("rail", Vector3(sx * (hw - 0.035), 0.22, 0),
+			Vector3(0.07, 0.3, length - 0.1), _mat_wood, true, holder)
+	for sz in [-1.0, 1.0]:
+		_add_box("end", Vector3(0, 0.22, sz * (hl - 0.035)),
+			Vector3(width - 0.1, 0.3, 0.07), _mat_wood, true, holder)
+	# 床头板：一排竖条 + 顶档
+	var head_z := -hl + 0.02
+	var slats := 7
+	for i in slats:
+		var t := (float(i) + 0.5) / slats
+		_add_box("slat", Vector3(-hw + width * t, 0.72, head_z),
+			Vector3(width / slats * 0.55, 0.9, 0.05), _mat_wood, false, holder)
+	_add_box("head_rail", Vector3(0, 1.16, head_z),
+		Vector3(width, 0.08, 0.09), _mat_wood, false, holder)
+	_add_box("mattress", Vector3(0, 0.48, 0),
+		Vector3(width - 0.14, 0.18, length - 0.18), _mat_white, false, holder)
+	_add_box("quilt", Vector3(0, 0.58, length * 0.1),
+		Vector3(width - 0.06, 0.07, length * 0.62), _mat_fabric, false, holder)
+	for sx in [-1.0, 1.0]:
+		_add_box("pillow", Vector3(sx * width * 0.22, 0.62, -hl + 0.35),
+			Vector3(0.55, 0.12, 0.34), _mat_white, false, holder)
+
+
+func _build_wardrobe(name: String, x: float, z: float, rot_y: float, length: float = 1.8) -> void:
+	var holder := _furn_holder(name, x, z, rot_y)
+	_add_box("body", Vector3(0, 1.0, 0), Vector3(length, 2.0, 0.6), _mat_wood, true, holder)
+	# 双开门缝 + 把手
+	_add_box("seam", Vector3(0, 1.0, 0.31), Vector3(0.015, 1.9, 0.01), _mat_white, false, holder)
+	for sx in [-1.0, 1.0]:
+		_add_box("handle", Vector3(sx * 0.12, 1.05, 0.33),
+			Vector3(0.03, 0.28, 0.03), _mat_metal, false, holder)
+
+
+func _build_desk(x: float, z: float, rot_y: float) -> void:
+	var holder := _furn_holder("desk", x, z, rot_y)
+	_add_box("top", Vector3(0, 0.75, 0), Vector3(1.4, 0.05, 0.6), _mat_wood, true, holder)
+	for sx in [-1.0, 1.0]:
+		_add_box("side", Vector3(sx * 0.65, 0.375, 0), Vector3(0.05, 0.7, 0.55), _mat_wood, true, holder)
+	_add_box("back", Vector3(0, 0.375, -0.26), Vector3(1.3, 0.7, 0.03), _mat_wood, false, holder)
+	# 桌上的书与台灯
+	_add_box("books", Vector3(-0.35, 0.81, 0.05), Vector3(0.28, 0.07, 0.2), _mat_fabric, false, holder)
+	_add_box("lamp_rod", Vector3(0.45, 0.88, -0.05), Vector3(0.04, 0.22, 0.04), _mat_metal, false, holder)
+	_add_box("lamp_head", Vector3(0.42, 1.0, 0.02), Vector3(0.16, 0.08, 0.12), _mat_metal, false, holder)
+
+
+func _build_counter(name: String, x: float, z: float, rot_y: float, length: float) -> void:
+	var holder := _furn_holder(name, x, z, rot_y)
+	_add_box("cabinet", Vector3(0, 0.45, 0), Vector3(length, 0.9, 0.6), _mat_wood, true, holder)
+	_add_box("top", Vector3(0, 0.925, 0), Vector3(length + 0.04, 0.05, 0.64), _mat_tile, false, holder)
+
+
+func _build_toilet(x: float, z: float, rot_y: float) -> void:
+	var holder := _furn_holder("toilet", x, z, rot_y)
+	_add_box("bowl", Vector3(0, 0.2, 0.05), Vector3(0.38, 0.4, 0.5), _mat_porcelain, true, holder)
+	_add_box("tank", Vector3(0, 0.45, -0.24), Vector3(0.4, 0.5, 0.18), _mat_porcelain, true, holder)
+	_add_box("seat", Vector3(0, 0.42, 0.08), Vector3(0.36, 0.05, 0.44), _mat_white, false, holder)
+
+
+func _build_sink(x: float, z: float, rot_y: float) -> void:
+	var holder := _furn_holder("sink", x, z, rot_y)
+	_add_box("pedestal", Vector3(0, 0.35, 0), Vector3(0.24, 0.7, 0.3), _mat_porcelain, true, holder)
+	_add_box("basin", Vector3(0, 0.78, 0), Vector3(0.55, 0.16, 0.45), _mat_porcelain, true, holder)
+	_add_box("tap", Vector3(0, 0.93, -0.16), Vector3(0.05, 0.12, 0.05), _mat_metal, false, holder)
+
+
+func _build_washing_machine(x: float, z: float, rot_y: float) -> void:
+	var holder := _furn_holder("washer", x, z, rot_y)
+	_add_box("body", Vector3(0, 0.42, 0), Vector3(0.6, 0.84, 0.6), _mat_metal, true, holder)
+	_add_box("door", Vector3(0, 0.45, 0.31), Vector3(0.42, 0.42, 0.02), _mat_screen, false, holder)
+	_add_box("panel", Vector3(0, 0.8, 0.3), Vector3(0.5, 0.08, 0.02), _mat_white, false, holder)
+
+
+func _build_shower(x: float, z: float) -> void:
+	var holder := _furn_holder("shower", x, z, 0)
+	_add_box("tray", Vector3(0.4, 0.06, 0.4), Vector3(0.8, 0.12, 0.8), _mat_tile, true, holder)
+	_add_box("tray_rim", Vector3(0.4, 0.13, 0.4), Vector3(0.84, 0.03, 0.84), _mat_metal, false, holder)
+	_add_box("glass_a", Vector3(0.81, 1.05, 0.4), Vector3(0.03, 1.9, 0.8), _mat_shower_glass, true, holder)
+	_add_box("glass_b", Vector3(0.4, 1.05, 0.81), Vector3(0.8, 1.9, 0.03), _mat_shower_glass, true, holder)
+	_add_box("head", Vector3(0.4, 2.0, 0.15), Vector3(0.18, 0.04, 0.18), _mat_metal, false, holder)
+
+
+func _build_tv(name: String, x: float, z: float, rot_y: float) -> void:
+	var holder := _furn_holder(name, x, z, rot_y)
+	_add_box("cabinet", Vector3(0, 0.25, 0), Vector3(1.6, 0.5, 0.42), _mat_wood, true, holder)
+	_add_box("panel", Vector3(0, 0.95, 0), Vector3(1.3, 0.75, 0.05), _mat_screen, true, holder)
+	_add_box("stand", Vector3(0, 0.55, 0), Vector3(0.3, 0.1, 0.2), _mat_screen, false, holder)
+
+
+func _build_shoe_cabinet(x: float, z: float, rot_y: float) -> void:
+	var holder := _furn_holder("shoe_cabinet", x, z, rot_y)
+	_add_box("body", Vector3(0, 0.35, 0), Vector3(1.0, 0.7, 0.35), _mat_wood, true, holder)
+	_add_box("seam", Vector3(0, 0.35, 0.18), Vector3(0.015, 0.6, 0.01), _mat_white, false, holder)
+
+
+func _build_box_pile(x: float, z: float) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261201  # 固定种子：每次启动摆法一致
+	var holder := _furn_holder("box_pile", x, z, 0)
+	var floor_boxes := [
+		[0.0, 0.0, 0.55, 0.0], [0.62, 0.1, 0.48, 14.0], [0.15, -0.58, 0.52, -9.0],
+		[-0.5, -0.15, 0.45, 22.0], [-0.35, 0.5, 0.5, -17.0], [0.7, -0.45, 0.42, 5.0],
+	]
+	for b in floor_boxes:
+		var w: float = b[2]
+		_add_box("box", Vector3(b[0], w * 0.5, b[1]),
+			Vector3(w, w * 0.72, w * 0.9), _mat_cardboard, true, holder)
+	var stack_base: Array = floor_boxes[0]
+	var top_w: float = stack_base[2] * 0.85
+	_add_box("box_top", Vector3(stack_base[0] + 0.05, stack_base[2] * 0.72 + top_w * 0.5, stack_base[1] - 0.03),
+		Vector3(top_w, top_w * 0.7, top_w * 0.85), _mat_cardboard, false, holder)
+	var third_w: float = top_w * 0.8
+	_add_box("box_top2", Vector3(stack_base[0] - 0.04, stack_base[2] * 0.72 + top_w * 0.7 + third_w * 0.5, stack_base[1] + 0.05),
+		Vector3(third_w, third_w * 0.65, third_w * 0.8), _mat_cardboard, false, holder)
+
+
+# ---- 布置清单 ----
+
+func _build_furniture() -> void:
+	# 次卧：西墙整排柜子；书桌靠北窗（窗已东挪）；床在东南角
+	_build_wardrobe("second_wardrobe", 0.33, 1.5, 90, 2.3)
+	_build_desk(2.6, 0.34, 180)
+	_place_model("SchoolChair_01", 2.6, 1.0, 0)
+	_build_bed("second_bed", 2.5, 2.05, 270, 1.2, 2.0)
+	_place_model("ClassicNightstand_01", 3.28, 2.86, 180)
+
+	# 主卧（爸妈的房间）：柜子在北墙门西侧；双人床在中南，床头靠南墙
+	_build_wardrobe("master_wardrobe", 1.2, 5.02, 0, 1.8)
+	_build_bed("master_bed", 1.8, 7.3, 180, 1.8, 2.0)
+	_place_model("ClassicNightstand_01", 0.55, 8.0, 180)
+	_place_model("ClassicNightstand_01", 3.05, 8.0, 180)
+
+	# 客厅：电视墙在西侧（主卧隔墙），沙发面向西，茶几居中，扶手椅斜对
+	_build_tv("living_tv", 3.95, 6.5, 90)
+	_place_model("Sofa_01", 6.65, 6.5, 270)
+	_place_model("coffee_table_round_01", 5.55, 6.5, 0)
+	_place_model("ArmChair_01", 6.6, 5.35, 225)
+	_build_shoe_cabinet(6.35, 8.15, 180)
+
+	# 餐厅：木桌 + 四把椅子
+	_place_model("WoodenTable_01", 9.1, 6.9, 0)
+	_place_model("SchoolChair_01", 8.35, 6.9, 90)
+	_place_model("SchoolChair_01", 9.85, 6.9, 270)
+	_place_model("SchoolChair_01", 9.1, 6.15, 0)
+	_place_model("SchoolChair_01", 9.1, 7.65, 180)
+
+	# 厨房：U 型橱柜（储藏间门口留空）+ 冰箱
+	_build_counter("kitchen_n", 8.1, 2.52, 0, 1.4)
+	_build_counter("kitchen_w", 7.72, 3.8, 90, 3.2)
+	_build_counter("kitchen_e", 10.48, 3.9, 90, 2.4)
+	_add_box("fridge", _fp(10.42, 2.42) + Vector3(0, 0.9, 0), Vector3(0.7, 1.8, 0.7), _mat_metal, true)
+	_add_box("stove", Vector3(0, 0.96, 0), Vector3(0.55, 0.03, 0.5), _mat_screen, false, _furn_holder("kitchen_stove", 7.75, 3.3, 90))
+	_add_box("sink_basin", Vector3(0, 0.95, 0), Vector3(0.5, 0.04, 0.4), _mat_screen, false, _furn_holder("kitchen_sink", 10.45, 3.6, 90))
+
+	# 卫生间（合并后）：淋浴西南角、马桶西墙、洗手台/洗衣机贴北
+	_build_shower(3.75, 1.1)
+	_build_toilet(3.95, 2.55, 90)
+	_build_sink(5.6, 1.22, 0)
+	_build_washing_machine(6.5, 1.22, 0)
+
+	# 储藏间：架子贴东墙、柜子贴西墙、中间箱子堆
+	_place_model("Shelf_01", 10.5, 1.4, 270)
+	_build_wardrobe("storage_wardrobe", 7.72, 1.2, 90, 1.6)
+	_build_box_pile(9.55, 1.25)
