@@ -3,17 +3,17 @@ extends SceneTree
 ## 用法：godot --path . --script tools/shot_room.gd
 
 const SHOTS := [
-	{"name": "entry", "pos": Vector3(9.400, 2.40, 16.301), "target": Vector3(9.400, 2.03, 10.660)},
-	{"name": "living", "pos": Vector3(8.800, 2.40, 9.939), "target": Vector3(13.200, 1.72, 15.580)},
-	{"name": "master", "pos": Vector3(6.400, 2.40, 11.480), "target": Vector3(2.200, 1.80, 15.580)},
-	{"name": "second", "pos": Vector3(6.400, 2.40, 5.945), "target": Vector3(2.000, 1.80, 1.435)},
-	{"name": "kitchen", "pos": Vector3(16.200, 2.40, 10.045), "target": Vector3(20.000, 1.72, 5.740)},
-	{"name": "bath", "pos": Vector3(9.600, 2.40, 6.084), "target": Vector3(7.867, 1.50, 2.910)},
-	{"name": "storage", "pos": Vector3(18.800, 2.40, 4.100), "target": Vector3(18.400, 1.50, 1.230)},
-	{"name": "debug_se", "pos": Vector3(11.733, 2.40, 15.739), "target": Vector3(20.000, 1.95, 14.548)},
-	{"name": "debug_top", "pos": Vector3(-6.00, 20.00, -6.00), "target": Vector3(10.80, 0.00, 9.00)},
-	{"name": "debug_entry", "pos": Vector3(19.80, 2.30, 17.90), "target": Vector3(19.80, 1.60, 19.885)},
-	{"name": "corridor", "pos": Vector3(14.000, 2.40, 7.889), "target": Vector3(7.800, 2.17, 7.889)},
+	{"name": "entry", "pos": Vector3(11.515, 2.40, 19.879), "target": Vector3(11.515, 2.03, 13.000)},
+	{"name": "living", "pos": Vector3(10.780, 2.40, 12.121), "target": Vector3(16.170, 1.72, 19.000)},
+	{"name": "master", "pos": Vector3(7.840, 2.40, 14.000), "target": Vector3(2.695, 1.80, 19.000)},
+	{"name": "second", "pos": Vector3(7.840, 2.40, 7.250), "target": Vector3(2.450, 1.80, 1.750)},
+	{"name": "kitchen", "pos": Vector3(19.845, 2.40, 12.250), "target": Vector3(24.500, 1.72, 7.000)},
+	{"name": "bath", "pos": Vector3(11.760, 2.40, 7.420), "target": Vector3(9.637, 1.50, 3.549)},
+	{"name": "storage", "pos": Vector3(23.030, 2.40, 5.000), "target": Vector3(22.540, 1.50, 1.500)},
+	{"name": "debug_se", "pos": Vector3(14.373, 2.40, 19.194), "target": Vector3(24.500, 1.95, 17.741)},
+	{"name": "debug_top", "pos": Vector3(-6.00, 20.00, -6.00), "target": Vector3(13.230, 0.00, 10.976)},
+	{"name": "debug_entry", "pos": Vector3(24.255, 2.30, 21.829), "target": Vector3(24.255, 1.60, 24.250)},
+	{"name": "corridor", "pos": Vector3(17.150, 2.40, 9.621), "target": Vector3(9.555, 2.17, 9.621)},
 ]
 
 func _initialize() -> void:
