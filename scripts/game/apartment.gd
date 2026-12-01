@@ -153,10 +153,12 @@ func _make_materials() -> void:
 	_mat_lamp.emission = Color(1.0, 0.88, 0.70)
 	_mat_lamp.emission_energy_multiplier = 1.2
 
-	_mat_glass = _solid(Color(0.88, 0.91, 0.94), 0.15)
-	_mat_glass.emission_enabled = true
-	_mat_glass.emission = Color(0.96, 0.97, 0.99)
-	_mat_glass.emission_energy_multiplier = 1.4
+	# 窗玻璃：统一透明材质，轻微反射，不做发光白洞
+	_mat_glass = _solid(Color(0.80, 0.85, 0.90, 0.15), 0.08)
+	_mat_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_mat_glass.metallic = 0.08
+	_mat_glass.metallic_specular = 0.5
+	_mat_glass.cull_mode = BaseMaterial3D.CULL_DISABLED
 
 
 func _pbr2(folder: String, tint: Color, uv_scale: float, normal_scale: float = 0.6) -> StandardMaterial3D:
@@ -474,6 +476,7 @@ func _build_lights() -> void:
 		"corridor": Vector3(5.4, WALL_H - 0.2, 3.9),
 		"corridor_w": Vector3(1.8, WALL_H - 0.2, 3.9),
 		"entry": Vector3(9.9, WALL_H - 0.2, 9.0),
+		"kitchen_n": Vector3(9.3, WALL_H - 0.2, 3.0),
 		"bath": Vector3(5.5, WALL_H - 0.2, 2.15),
 	}
 	for key in spots:
@@ -483,8 +486,8 @@ func _build_lights() -> void:
 		light.position = at
 		light.shadow_enabled = true
 		light.light_color = Color(1.0, 0.88, 0.72)
-		light.light_energy = 0.75
-		light.omni_range = 4.8
+		light.light_energy = 1.6
+		light.omni_range = 4.8 * OBJ_SCALE
 		light.shadow_enabled = true
 		add_child(light)
 
@@ -503,7 +506,8 @@ func _build_lights() -> void:
 	sun.name = "sun"
 	sun.rotation_degrees = Vector3(-30, 90, 0)
 	sun.light_color = Color(1.0, 0.97, 0.92)
-	sun.light_energy = 1.5
+	sun.light_energy = 0.95
+	sun.light_color = Color(1.0, 0.85, 0.72)
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 26.0
 	sun.directional_shadow_blend_splits = true
