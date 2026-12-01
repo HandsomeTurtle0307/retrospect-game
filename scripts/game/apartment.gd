@@ -141,7 +141,7 @@ func _ready() -> void:
 # ---------------- 材质 ----------------
 
 func _make_materials() -> void:
-	_mat_wall = _pbr2("Plaster003", Color(0.91, 0.86, 0.78), 0.3, 0.35)
+	_mat_wall = _pbr2("Plaster003", Color(0.91, 0.86, 0.78), 0.22, 0.2)
 	_mat_wall.roughness = 0.85  # 亚光乳胶漆
 	_mat_floor = _pbr2("WoodFloor051", Color(0.80, 0.74, 0.68), 0.55, 0.7)
 	_mat_floor.roughness = 0.72
@@ -187,7 +187,7 @@ func _make_materials() -> void:
 	_mat_white = _pbr2("Fabric081C", Color(0.93, 0.92, 0.90), 3.0, 0.25)
 	_mat_white.roughness = 0.95
 	# 窗帘：米白布
-	_mat_curtain = _pbr2("Fabric081C", Color(0.84, 0.8, 0.73), 2.2, 0.35)
+	_mat_curtain = _pbr2("Fabric081C", Color(0.96, 0.92, 0.84), 2.2, 0.35)
 	_mat_curtain.roughness = 0.95
 	_mat_plastic = _solid(Color(0.87, 0.87, 0.85, 0.72), 0.55)
 	_mat_plastic.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -389,7 +389,11 @@ func _scaled_openings(wall: Dictionary, sfrom: Vector2, sto: Vector2) -> Array:
 		var a: float = op["at"][0] * factor
 		var b: float = op["at"][1] * factor
 		var kind: String = op.get("type", "door")
-		# 门/窗宽度随墙段缩放（感知尺寸 = 设计值 × PLAN_SCALE / OBJ_SCALE）
+		# 门/窗：中心随墙段缩放，宽度保持感知尺寸（设计值 × OBJ_SCALE）
+		var w := (float(op["at"][1]) - float(op["at"][0])) * OBJ_SCALE
+		var cc := (a + b) * 0.5
+		a = cc - w * 0.5
+		b = cc + w * 0.5
 		out.append({"type": kind, "at": [a, b], "swing": int(op.get("swing", 1)),
 			"hinge": int(op.get("hinge", 1)), "closed": bool(op.get("closed", false))})
 	return out
@@ -616,6 +620,44 @@ func _furn_holder(name: String, x: float, z: float, rot_y: float) -> Node3D:
 	return holder
 
 
+func _place_model_aligned(rel_path: String, anchor: Vector2, normal: Vector2,
+		rot_y: float, gap := 0.02) -> Node3D:
+	# anchor：模型背面中心贴合的墙线点（设计坐标，×PLAN_SCALE 取墙线）
+	# normal：指向屋内的单位方向；模型 AABB 的背面沿 normal 反推到墙线
+	var packed: PackedScene = load("res://assets/models/%s/%s_1k.gltf" % [rel_path, rel_path])
+	if packed == null:
+		push_warning("missing model: " + rel_path)
+		return null
+	var holder := Node3D.new()
+	holder.name = "prop_al_" + rel_path
+	var inst: Node3D = packed.instantiate()
+	holder.add_child(inst)
+	holder.rotation.y = deg_to_rad(rot_y)
+	holder.scale = Vector3.ONE * EX_SCALE
+	add_child(holder)
+
+	var aabb := _merged_aabb(inst, Transform3D.IDENTITY)
+	var basis := Basis(Vector3.UP, deg_to_rad(rot_y)).scaled(Vector3.ONE * EX_SCALE)
+	var mn := Vector3(1e9, 1e9, 1e9)
+	var mx := Vector3(-1e9, -1e9, -1e9)
+	for cx in [0.0, aabb.size.x]:
+		for cy in [0.0, aabb.size.y]:
+			for cz in [0.0, aabb.size.z]:
+				var wc: Vector3 = basis * (aabb.position + Vector3(cx, cy, cz))
+				mn = mn.min(wc)
+				mx = mx.max(wc)
+	var nn := Vector2(normal.x, normal.y).normalized()
+	var half: float = (mx.x - mn.x) * 0.5 if absf(nn.x) > 0.7 else (mx.z - mn.z) * 0.5
+	var n3 := Vector3(nn.x, 0, nn.y) if absf(nn.x) > 0.7 else Vector3(0, 0, nn.y)
+	var wall_pt := Vector3(anchor.x * PLAN_SCALE_X, 0, anchor.y * PLAN_SCALE_Z)
+	var center_now := Vector3((mx.x + mn.x) * 0.5, 0, (mx.z + mn.z) * 0.5)
+	var center_target := wall_pt + n3 * (half + gap)
+	var delta := center_target - center_now
+	holder.position.x += delta.x
+	holder.position.z += delta.z
+	return holder
+
+
 func _merged_aabb(node: Node3D, xf: Transform3D) -> AABB:
 	var result := AABB(Vector3.ZERO, Vector3.ZERO)
 	var has := false
@@ -634,7 +676,7 @@ func _merged_aabb(node: Node3D, xf: Transform3D) -> AABB:
 	return result
 
 
-func _place_model(rel_path: String, x: float, z: float, rot_y: float = 0.0) -> Node3D:
+func _place_model(rel_path: String, x: float, z: float, rot_y: float = 0.0, parent: Node3D = null) -> Node3D:
 	var path := "res://assets/models/%s/%s_1k.gltf" % [rel_path, rel_path]
 	var packed: PackedScene = load(path)
 	if packed == null:
@@ -718,8 +760,6 @@ func _build_desk(x: float, z: float, rot_y: float) -> void:
 	_add_box("back", Vector3(0, 0.375, -0.26), Vector3(1.3, 0.7, 0.03), _mat_wood, false, holder)
 	# 桌上的书与台灯
 	_add_box("books", Vector3(-0.35, 0.81, 0.05), Vector3(0.28, 0.07, 0.2), _mat_fabric, false, holder)
-	_add_box("lamp_rod", Vector3(0.45, 0.88, -0.05), Vector3(0.04, 0.22, 0.04), _mat_metal, false, holder)
-	_add_box("lamp_head", Vector3(0.45, 1.0, -0.02), Vector3(0.16, 0.08, 0.12), _mat_metal, false, holder)
 
 
 func _build_counter(name: String, x: float, z: float, rot_y: float, length: float) -> void:
@@ -795,34 +835,57 @@ func _build_box_pile(x: float, z: float) -> void:
 # ---- 布置清单 ----
 
 func _build_furniture() -> void:
-	# 次卧：西墙整排柜子；书桌靠北窗（窗已东挪）；床在东南角
-	_build_wardrobe("second_wardrobe", 0.33, 1.5, 90, 2.3)
-	_build_desk(2.6, 0.34, 180)
-	_place_model("SchoolChair_01", 2.6, 1.0, 0)
-	_build_bed("second_bed", 2.5, 2.05, 270, 1.2, 2.0)
-	_place_model("ClassicNightstand_01", 3.28, 2.86, 180)
+	# ============ 次卧：old_bed_frame + 中式立柜 + 磨旧书架 + 木质座椅 ============
+	var bed2 := _place_model_aligned("old_bed_frame", Vector2(3.55, 2.05), Vector2(-1, 0), 270)
+	if bed2 != null:
+		_add_box("mattress2", Vector3(0, 0.52, 0), Vector3(1.1, 0.18, 1.85), _mat_white, false, bed2)
+		_add_box("quilt2", Vector3(-0.1, 0.63, 0.15), Vector3(1.1, 0.08, 1.3), _mat_fabric, false, bed2)
+		_add_box("pillow2", Vector3(0, 0.6, -0.72), Vector3(0.5, 0.11, 0.3), _mat_white, false, bed2)
+	_place_model_aligned("chinese_cabinet", Vector2(0.03, 1.5), Vector2(1, 0), 90)
+	_place_model_aligned("wooden_bookshelf_worn", Vector2(0.55, 3.03), Vector2(0, -1), 180)
+	_place_model_aligned("painted_wooden_chair_01", Vector2(2.6, 1.05), Vector2(0, -1), 0)
+	var desk := scene_get("desk")
+	_place_model("desk_lamp_arm_01", 2.6, 0.34, 180, desk)
+	_add_box("tissue", Vector3(0.35, 0.85, -0.12), Vector3(0.26, 0.15, 0.14), _solid(Color(0.72, 0.68, 0.6), 0.9), false, desk)
+	_add_box("tissue_out", Vector3(0.35, 0.945, -0.12), Vector3(0.1, 0.06, 0.08), _mat_white, false, desk)
+	_build_rug("second_rug", 1.4, 2.3, 0, 1.8, 1.2, Color(0.55, 0.58, 0.52))
+	_build_painting("second_art", 2.6, 0.06, 180, 0.7, 0.5, Color(0.62, 0.5, 0.45))
 
-	# 主卧（爸妈的房间）：柜子在北墙门西侧；双人床在中南，床头靠南墙
-	_build_wardrobe("master_wardrobe", 1.2, 5.02, 0, 1.8)
-	_build_bed("master_bed", 1.8, 7.3, 180, 1.8, 2.0)
-	_place_model("ClassicNightstand_01", 0.55, 8.0, 180)
-	_place_model("ClassicNightstand_01", 3.05, 8.0, 180)
+	# ============ 主卧：old_bed_frame + 中式立柜 + 条案 ============
+	var bed1 := _place_model_aligned("old_bed_frame", Vector2(1.8, 8.33), Vector2(0, -1), 180)
+	if bed1 != null:
+		_add_box("mattress1", Vector3(0, 0.52, 0), Vector3(1.65, 0.18, 1.9), _mat_white, false, bed1)
+		_add_box("quilt1", Vector3(0, 0.63, 0.2), Vector3(1.65, 0.08, 1.35), _mat_fabric, false, bed1)
+		for sx in [-1.0, 1.0]:
+			_add_box("pillow1", Vector3(sx * 0.42, 0.6, -0.75), Vector3(0.5, 0.11, 0.3), _mat_white, false, bed1)
+	_place_model_aligned("chinese_cabinet", Vector2(1.2, 4.73), Vector2(0, 1), 0)
+	_place_model_aligned("chinese_console_table", Vector2(0.05, 5.5), Vector2(1, 0), 90)
+	_place_model("ClassicNightstand_01", 2.9, 7.9, 180)
+	_build_rug("master_rug", 1.8, 6.6, 0, 2.2, 1.4, Color(0.62, 0.55, 0.47))
+	_build_painting("master_art", 1.8, 8.32, 180, 0.9, 0.6, Color(0.58, 0.54, 0.6))
 
-	# 客厅：电视墙在西侧（主卧隔墙），沙发面向西，茶几居中，扶手椅斜对
-	_build_tv("living_tv", 3.95, 6.5, 90)
-	_place_model("Sofa_01", 6.65, 6.5, 270)
-	_place_model("coffee_table_round_01", 5.55, 6.5, 0)
-	_place_model("ArmChair_01", 6.6, 5.35, 225)
-	_build_shoe_cabinet(8.68, 9.05, 90)
+	# ============ 客厅：电视（真机）+ 中式茶角 + 绿植 ============
+	var tv := _place_model("television_02", 3.95, 6.5, 90)
+	if tv != null:
+		tv.scale = Vector3.ONE * (EX_SCALE * 0.72)
+	# 中式茶角（南东角，破格局匀称）
+	_place_model_aligned("chinese_tea_table", Vector2(7.32, 7.95), Vector2(-0.5, -0.85), 215)
+	_place_model("chinese_armchair", 6.55, 7.85, 130)
+	_place_model("chinese_armchair", 7.35, 7.05, 250)
+	_place_model("potted_plant_01", 4.05, 5.15, 0)
+	_build_rug("living_rug", 5.6, 6.5, 0, 2.4, 1.7, Color(0.58, 0.5, 0.44))
+	_build_shoe_cabinet(6.35, 8.15, 180)
+	_place_model("book_encyclopedia_set_01", 6.6, 8.12, 180)
 
-	# 餐厅：木桌 + 四把椅子
+	# ============ 餐厅：真餐椅 + 老柜 ============
+	_place_model_aligned("painted_wooden_cabinet_02", Vector2(10.08, 5.45), Vector2(0, 1), 0)
 	_place_model("WoodenTable_01", 9.1, 6.9, 0)
-	_place_model("SchoolChair_01", 8.35, 6.9, 90)
-	_place_model("SchoolChair_01", 9.85, 6.9, 270)
-	_place_model("SchoolChair_01", 9.1, 6.15, 0)
-	_place_model("SchoolChair_01", 9.1, 7.65, 180)
+	_place_model("dining_chair_02", 8.35, 6.9, 90)
+	_place_model("dining_chair_02", 9.85, 6.9, 270)
+	_place_model("dining_chair_02", 9.1, 6.15, 0)
+	_place_model("dining_chair_02", 9.1, 7.65, 180)
 
-	# 厨房：U 型橱柜（储藏间门口留空）+ 冰箱
+	# ============ 厨房（保留成型台面）+ 墙裙 + 灯 ============
 	_build_counter("kitchen_n", 8.1, 2.52, 0, 1.4)
 	_build_counter("kitchen_w", 7.72, 3.8, 90, 3.2)
 	_build_counter("kitchen_e", 10.48, 3.9, 90, 2.4)
@@ -830,55 +893,36 @@ func _build_furniture() -> void:
 	_add_box("stove", Vector3(0, 0.96, 0), Vector3(0.55, 0.03, 0.5), _mat_screen, false, _furn_holder("kitchen_stove", 7.75, 3.3, 90))
 	_add_box("sink_basin", Vector3(0, 0.915, 0), Vector3(0.5, 0.045, 0.4), _mat_screen, false, _furn_holder("kitchen_sink", 10.45, 3.6, 90))
 
-	# 卫生间（合并后）：淋浴西南角、马桶西墙、洗手台/洗衣机贴北
+	# ============ 卫生间 ============
 	_build_shower(3.75, 1.1)
 	_build_toilet(3.95, 2.55, 90)
 	_build_sink(5.6, 1.22, 0)
 	_build_washing_machine(6.5, 1.22, 0)
-	# 镜子（洗手台上方，贴北墙）
 	var mirror := _furn_holder("bath_mirror", 5.6, 1.08, 0)
 	_add_box("mirror_frame", Vector3(0, 1.55, 0), Vector3(0.6, 0.8, 0.03), _mat_wood, false, mirror)
 	_add_box("mirror_glass", Vector3(0, 1.55, 0.02), Vector3(0.54, 0.72, 0.01), _mat_screen, false, mirror)
-
-	# 储藏间：扬尘
-	_build_dust("dust_storage", 9.4, 1.4, 3.0, 1.6)
-
-	# 走廊：北墙两幅挂画
-	_build_painting("hall_art_1", 2.6, 3.02, 0, 0.9, 0.65, Color(0.55, 0.6, 0.52))
-	_build_painting("hall_art_2", 6.3, 3.02, 0, 0.75, 0.55, Color(0.72, 0.62, 0.5))
-
-	# 主卧：床尾地毯 + 床头挂画
-	_build_rug("master_rug", 1.8, 6.7, 0, 2.2, 1.4, Color(0.62, 0.55, 0.47))
-	_build_painting("master_art", 1.8, 8.32, 180, 0.9, 0.6, Color(0.58, 0.54, 0.6))
-
-	# 次卧：床边地毯 + 书桌上方挂画
-	_build_rug("second_rug", 1.4, 2.3, 0, 1.8, 1.2, Color(0.55, 0.58, 0.52))
-	_build_painting("second_art", 2.6, 0.06, 180, 0.7, 0.5, Color(0.62, 0.5, 0.45))
-
-	# 餐厅：北墙挂画 + 餐边柜
-	_build_painting("dining_art", 9.6, 5.42, 180, 0.9, 0.6, Color(0.5, 0.56, 0.5))
-	_build_wardrobe("dining_sideboard", 10.1, 5.72, 0, 1.4)
-
-	# 客厅：沙发区地毯 + 餐边柜旁绿意（深色柜）
-	_build_rug("living_rug", 5.6, 6.5, 0, 2.4, 1.7, Color(0.58, 0.5, 0.44))
-
-	# 卫生间：毛巾架（西墙淋浴旁）
 	_build_towel_rack(4.15, 2.55, 90)
 
-	# 玄关：衣钩（东墙）
-	_build_hook_rail(10.9, 9.0, 270)
-	_place_model("Shelf_01", 10.5, 1.4, 270)
+	# ============ 储藏间：钢架 + 真纸箱 + 军用品箱 ============
+	_place_model("steel_frame_shelves_01", 10.5, 1.4, 270)
 	_build_wardrobe("storage_wardrobe", 7.72, 1.2, 90, 1.6)
-	_build_box_pile(9.55, 1.25)
-	_build_box_pile(8.35, 1.9)
-	_build_box_pile(9.3, 1.85)
-	# 靠墙散落的单箱
-	for bx in [[8.1, 0.45], [9.0, 0.45], [9.85, 0.45], [10.35, 1.95]]:
+	_place_model("cardboard_box_01", 9.55, 1.25, 12)
+	_place_model("cardboard_box_01", 8.35, 1.9, -18)
+	_place_model("cardboard_box_01", 9.3, 1.85, 31)
+	_place_model("old_military_crate", 9.9, 1.15, 20)
+	for bx in [[8.1, 0.45], [10.35, 1.95]]:
 		_add_box("loose_box", _fp(bx[0], bx[1]) + Vector3(0, 0.22, 0),
 			Vector3(0.44, 0.44, 0.5), _mat_cardboard, true)
+	_build_dust("dust_storage", 9.4, 1.4, 3.0, 1.6)
 
+	# ============ 走廊：配电箱 + 挂画 ============
+	_place_model_aligned("power_box_01", Vector2(4.6, 3.02), Vector2(0, -1), 180)
+	_build_painting("hall_art_1", 2.6, 3.02, 0, 0.9, 0.65, Color(0.55, 0.6, 0.52))
+	_build_painting("hall_art_2", 6.3, 3.02, 0, 0.75, 0.55, Color(0.72, 0.62, 0.5))
+	_build_wainscot()
 
-# ---- 软装 ----
+	# ============ 生活杂物 ============
+	_build_clutter()
 
 func _build_painting(name: String, x: float, z: float, rot_y: float, w: float, h: float, art: Color) -> void:
 	# 挂画：木框 + 素色"画作"，中心默认离地 1.55（感知）
@@ -1198,33 +1242,33 @@ func _build_curtains(wall: String, a: float, b: float) -> void:
 	var panel_h := 2.45
 	var depth := 0.16
 
+	var folds := [0.0, 0.03, -0.032, 0.024, -0.018]
+	var fw := 0.14
 	if wall == "N":
 		_add_box("curtain_rod", _fp(mid, depth) + Vector3(0, rod_y, 0),
-			Vector3(width + 0.6, 0.05, 0.05), _mat_metal, false)
-		for px in [a + 0.28, b - 0.28]:
+			Vector3(width + 0.6, 0.035, 0.035), _mat_metal, false)
+		for px in [a + 0.26, b - 0.26]:
 			var h := _furn_holder("curtain_N" + str(int(px * 100)), px, depth, 0)
-			for i in 3:
-				var jz := (float(i) - 1.0) * 0.03
-				_add_box("fold", Vector3(-0.18 + 0.18 * float(i), panel_y, jz),
-					Vector3(0.2, panel_h, 0.075), _mat_curtain, false, h)
+			for i in folds.size():
+				_add_box("fold", Vector3(-fw * 0.5 + fw * (float(i) + 0.5) / folds.size(),
+					panel_y, folds[i]), Vector3(fw / folds.size() + 0.01, panel_h, 0.05),
+					_mat_curtain, false, h)
 	elif wall == "E":
 		_add_box("curtain_rod", _fp(10.8 - depth, mid) + Vector3(0, rod_y, 0),
-			Vector3(0.05, 0.05, width + 0.6), _mat_metal, false)
-		for pz in [a + 0.28, b - 0.28]:
+			Vector3(0.035, 0.035, width + 0.6), _mat_metal, false)
+		for pz in [a + 0.26, b - 0.26]:
 			var h := _furn_holder("curtain_E" + str(int(pz * 100)), 10.8 - depth, pz, 90)
-			for i in 3:
-				var jx := (float(i) - 1.0) * 0.03
-				_add_box("fold", Vector3(jx, panel_y, -0.18 + 0.18 * float(i)),
-					Vector3(0.075, panel_h, 0.2), _mat_curtain, false, h)
+			for i in folds.size():
+				_add_box("fold", Vector3(folds[i], panel_y, -fw * 0.5 + fw * (float(i) + 0.5) / folds.size()),
+					Vector3(0.05, panel_h, fw / folds.size() + 0.01), _mat_curtain, false, h)
 	else:  # W
 		_add_box("curtain_rod", _fp(depth, mid) + Vector3(0, rod_y, 0),
-			Vector3(0.05, 0.05, width + 0.6), _mat_metal, false)
-		for pz in [a + 0.28, b - 0.28]:
+			Vector3(0.035, 0.035, width + 0.6), _mat_metal, false)
+		for pz in [a + 0.26, b - 0.26]:
 			var h := _furn_holder("curtain_W" + str(int(pz * 100)), depth, pz, 90)
-			for i in 3:
-				var jx := (float(i) - 1.0) * 0.03
-				_add_box("fold", Vector3(jx, panel_y, -0.18 + 0.18 * float(i)),
-					Vector3(0.075, panel_h, 0.2), _mat_curtain, false, h)
+			for i in folds.size():
+				_add_box("fold", Vector3(folds[i], panel_y, -fw * 0.5 + fw * (float(i) + 0.5) / folds.size()),
+					Vector3(0.05, panel_h, fw / folds.size() + 0.01), _mat_curtain, false, h)
 
 
 func _build_curtain_placements() -> void:
