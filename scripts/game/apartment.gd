@@ -92,6 +92,7 @@ const WALLS := [
 var _mat_wall: StandardMaterial3D
 var _mat_floor: StandardMaterial3D
 var _mat_tile: StandardMaterial3D
+var _mat_kitchen_tile: StandardMaterial3D
 var _mat_wood: StandardMaterial3D
 var _mat_white: StandardMaterial3D
 var _mat_metal: StandardMaterial3D
@@ -117,14 +118,15 @@ func _ready() -> void:
 # ---------------- 材质 ----------------
 
 func _make_materials() -> void:
-	_mat_wall = _pbr("beige_wall_001", Color(0.97, 0.96, 0.93), 0.30, 0.5)
-	_mat_floor = _pbr("brown_planks_05", Color(0.80, 0.75, 0.68), 0.55, 0.6)
-	_mat_tile = _pbr("interior_tiles", Color(0.95, 0.94, 0.92), 0.85, 0.6)
+	_mat_wall = _pbr2("Plaster003", Color(0.93, 0.89, 0.82), 0.4, 0.45)
+	_mat_floor = _pbr2("WoodFloor051", Color(0.82, 0.76, 0.70), 0.55, 0.7)
+	_mat_tile = _pbr2("Tiles141", Color(0.93, 0.92, 0.90), 0.7, 0.6)
+	_mat_kitchen_tile = _pbr2("Tiles138", Color(0.9, 0.89, 0.86), 0.6, 0.6)
 	_mat_ceil = _solid(Color(0.95, 0.94, 0.92), 1.0)
 
-	_mat_fabric = _pbr("curly_teddy_natural", Color(0.92, 0.89, 0.84), 0.65, 0.5)
+	_mat_fabric = _pbr2("Fabric087", Color(0.9, 0.88, 0.84), 2.0, 0.6)
 	_mat_screen = _solid(Color(0.07, 0.075, 0.08), 0.15)
-	_mat_cardboard = _solid(Color(0.72, 0.60, 0.45), 0.9)
+	_mat_cardboard = _pbr2("Cardboard002", Color(0.95, 0.92, 0.88), 1.2, 0.5)
 	_mat_porcelain = _solid(Color(0.93, 0.93, 0.92), 0.25)
 	_mat_shower_glass = _solid(Color(0.85, 0.88, 0.92, 0.22), 0.08)
 	_mat_shower_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -132,7 +134,7 @@ func _make_materials() -> void:
 
 	_mat_wood = _textured("wood_grain", Color(0.84, 0.81, 0.76), 0.55, 2.6, 0.22)
 	_mat_white = _textured("linen", Color(0.97, 0.96, 0.93), 0.9, 3.0, 0.12)
-	_mat_metal = _textured("metal", Color(0.74, 0.75, 0.77), 0.38, 2.4, 0.10)
+	_mat_metal = _pbr2("Metal049A", Color(0.85, 0.85, 0.86), 1.0, 0.6)
 
 	_mat_lamp = _solid(Color(0.96, 0.93, 0.87), 0.9)
 	_mat_lamp.emission_enabled = true
@@ -143,6 +145,30 @@ func _make_materials() -> void:
 	_mat_glass.emission_enabled = true
 	_mat_glass.emission = Color(0.96, 0.97, 0.99)
 	_mat_glass.emission_energy_multiplier = 1.4
+
+
+func _pbr2(folder: String, tint: Color, uv_scale: float, normal_scale: float = 0.6) -> StandardMaterial3D:
+	# ambientCG 2K-JPG 布局：assets/textures/pbr/<folder>/{albedo,normal,rough}.jpg
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = tint
+	mat.uv1_triplanar = true
+	mat.uv1_scale = Vector3(uv_scale, uv_scale, uv_scale)
+	var base := "res://assets/textures/pbr/%s/" % folder
+	var albedo_path := base + "albedo.jpg"
+	if not ResourceLoader.exists(albedo_path):
+		push_warning("missing pbr set: " + base)
+		return mat
+	mat.albedo_texture = load(albedo_path)
+	var normal_path := base + "normal.jpg"
+	if ResourceLoader.exists(normal_path):
+		mat.normal_enabled = true
+		mat.normal_texture = load(normal_path)
+		mat.normal_scale = normal_scale
+	var rough_path := base + "rough.jpg"
+	if ResourceLoader.exists(rough_path):
+		mat.roughness_texture = load(rough_path)
+		mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GRAYSCALE
+	return mat
 
 
 func _has_pbr(folder: String) -> bool:
@@ -211,7 +237,7 @@ func _build_floors() -> void:
 				Vector3(rect.size.x, WALL_H, rect.size.y), _mat_wall, true)
 			continue
 
-		var mat: Material = _mat_tile if room["name"] in ["bath", "kitchen"] else _mat_floor
+		var mat: Material = _mat_kitchen_tile if room["name"] == "kitchen" else (_mat_tile if room["name"] == "bath" else _mat_floor)
 		_add_box("floor_" + str(room["name"]), Vector3(cx, -0.05, cz),
 			Vector3(rect.size.x, 0.1, rect.size.y), mat, true)
 		_add_box("ceiling_" + str(room["name"]), Vector3(cx, WALL_H + 0.05, cz),
