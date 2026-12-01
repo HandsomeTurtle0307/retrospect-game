@@ -115,6 +115,11 @@ var _mat_porcelain: StandardMaterial3D
 var _mat_shower_glass: StandardMaterial3D
 var _mat_lamp: StandardMaterial3D
 var _mat_ceil: StandardMaterial3D
+var _ext_facades: Array[StandardMaterial3D] = []
+var _ext_glass_dark: StandardMaterial3D
+var _ext_lit: Array[StandardMaterial3D] = []
+var _ext_cloth: Array[StandardMaterial3D] = []
+var _ext_frame_mat: StandardMaterial3D
 
 
 func _ready() -> void:
@@ -124,6 +129,7 @@ func _ready() -> void:
 	_build_walls()
 	_build_lights()
 	_build_furniture()
+	_build_exterior()
 
 
 # ---------------- 材质 ----------------
@@ -135,6 +141,27 @@ func _make_materials() -> void:
 	_mat_tile = _pbr2("Tiles141", Color(0.93, 0.92, 0.90), 0.7, 0.6)
 	_mat_kitchen_tile = _pbr2("Tiles138", Color(0.9, 0.89, 0.86), 0.6, 0.6)
 	_mat_ceil = _solid(Color(0.95, 0.94, 0.92), 1.0)
+
+	# 外部居民区材质（每栋楼 = 不同 facade 纹理 × 独立色调）
+	for i in range(1, 5):
+		_ext_facades.append(_pbr2("exterior/facade_%d" % i, Color(1, 1, 1), 0.25, 0.35))
+	_ext_glass_dark = _solid(Color(0.10, 0.12, 0.15), 0.2)
+	_ext_glass_dark.metallic = 0.3
+	_ext_lit = [
+		_solid(Color(1.0, 0.8, 0.52), 0.9),
+		_solid(Color(0.85, 0.88, 1.0), 0.9),
+		_solid(Color(1.0, 0.9, 0.7), 0.9),
+	]
+	for m in _ext_lit:
+		m.emission_enabled = true
+		m.emission = m.albedo_color
+		m.emission_energy_multiplier = [1.7, 1.2, 0.8][ _ext_lit.find(m) ]
+	_ext_cloth = [
+		_solid(Color(0.52, 0.58, 0.66), 0.95),
+		_solid(Color(0.66, 0.5, 0.48), 0.95),
+		_solid(Color(0.78, 0.76, 0.72), 0.95),
+	]
+	_ext_frame_mat = _solid(Color(0.62, 0.6, 0.56), 0.85)
 
 	_mat_fabric = _pbr2("Fabric087", Color(0.9, 0.88, 0.84), 2.0, 0.6)
 	_mat_screen = _solid(Color(0.07, 0.075, 0.08), 0.15)
@@ -486,7 +513,7 @@ func _build_lights() -> void:
 		light.position = at
 		light.shadow_enabled = true
 		light.light_color = Color(1.0, 0.88, 0.72)
-		light.light_energy = 1.6
+		light.light_energy = 1.45
 		light.omni_range = 4.8 * OBJ_SCALE
 		light.shadow_enabled = true
 		add_child(light)
@@ -504,7 +531,7 @@ func _build_lights() -> void:
 
 	var sun := DirectionalLight3D.new()
 	sun.name = "sun"
-	sun.rotation_degrees = Vector3(-30, 90, 0)
+	sun.rotation_degrees = Vector3(-22, -90, 0)
 	sun.light_color = Color(1.0, 0.97, 0.92)
 	sun.light_energy = 0.95
 	sun.light_color = Color(1.0, 0.85, 0.72)
@@ -882,3 +909,247 @@ func _build_dust(name: String, x: float, z: float, span_x: float, span_z: float)
 	proc.emission_box_extents = box.size * 0.5
 	particles.process_material = proc
 	add_child(particles)
+
+
+# ---------------- 窗外居民区 ----------------
+## 真实搭建的老旧居民区：每栋楼独立模型/纹理/色调，逐层窗格，
+## 阳台/空调外机/晾衣杆/电线/水塔按楼层随机布置。
+## 外部世界用感知尺度（EX_SCALE=1.5）：层高感知 3m，与室内透视一致。
+## 无碰撞——玩家不会走到窗外。
+
+const EX_SCALE := OBJ_SCALE
+const EXT_FLOOR_H := 3.0  # 感知层高
+const EXT_BUILDINGS := [
+	{ "c": Vector3(8.0, 0, -27.5), "s": Vector3(13, 21, 6.5), "floors": 7, "face": "S", "v": 1, "tier": "near", "seed": 11 },
+	{ "c": Vector3(20.0, 0, -25.0), "s": Vector3(9, 18, 6), "floors": 6, "face": "S", "v": 2, "tier": "near", "seed": 22 },
+	{ "c": Vector3(-3.8, 0, -23.5), "s": Vector3(9.5, 24, 6), "floors": 8, "face": "S", "v": 3, "tier": "near", "seed": 33 },
+	{ "c": Vector3(27.5, 0, 7.0), "s": Vector3(6, 18, 11), "floors": 6, "face": "W", "v": 2, "tier": "near", "seed": 44 },
+	{ "c": Vector3(-15.0, 0, 9.0), "s": Vector3(6, 21, 11), "floors": 7, "face": "E", "v": 4, "tier": "near", "seed": 77 },
+	{ "c": Vector3(25.0, 0, 18.0), "s": Vector3(6, 15, 9), "floors": 5, "face": "W", "v": 1, "tier": "mid", "seed": 55 },
+	{ "c": Vector3(-24.0, 0, 17.0), "s": Vector3(11, 18, 8), "floors": 6, "face": "E", "v": 3, "tier": "mid", "seed": 88 },
+	{ "c": Vector3(8.0, 0, -45.0), "s": Vector3(18, 21, 7), "floors": 7, "face": "S", "v": 1, "tier": "far", "seed": 101 },
+	{ "c": Vector3(32.5, 0, 6.0), "s": Vector3(6, 18, 12), "floors": 6, "face": "W", "v": 4, "tier": "far", "seed": 66 },
+	{ "c": Vector3(-27.0, 0, 8.0), "s": Vector3(6, 21, 10), "floors": 7, "face": "E", "v": 2, "tier": "far", "seed": 99 },
+]
+
+func _ext(x: float, y: float, z: float) -> Vector3:
+	return Vector3(x * EX_SCALE, y * EX_SCALE, z * EX_SCALE)
+
+
+func _build_exterior() -> void:
+	# 户外地坪：大平面暗色铺装
+	var ground := _solid(Color(0.16, 0.16, 0.17), 0.95)
+	ground.uv1_scale = Vector3(0.08, 0.08, 0.08)
+	_add_box("ext_ground", Vector3(0, -0.06, 0), Vector3(300, 0.12, 300), ground, false)
+	for d in EXT_BUILDINGS:
+		_ext_building(d)
+	# 楼间杂乱电线（北排两栋之间）
+	_ext_wire(Vector3(1.2, 19.5, -24.0), Vector3(2.0, 18.6, -24.1), Vector3(14.0, 17.8, -24.0))
+	_ext_wire(Vector3(2.0, 18.6, -24.1), Vector3(2.6, 19.3, -24.05), Vector3(14.0, 17.8, -24.0))
+	_ext_wire(Vector3(14.6, 17.2, -23.6), Vector3(15.1, 17.8, -23.7), Vector3(22.0, 16.6, -23.5))
+
+
+func _ext_building(d: Dictionary) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(d["seed"])
+	var c: Vector3 = d["c"]
+	var sz: Vector3 = d["s"]
+	var floors: int = d["floors"]
+	var face: String = d["face"]
+	var tier: String = d["tier"]
+
+	var holder := Node3D.new()
+	holder.name = "ext_b" + str(d["seed"])
+	holder.position = _ext(c.x, 0, c.z)
+	holder.scale = Vector3.ONE * EX_SCALE
+	add_child(holder)
+
+	var facade: StandardMaterial3D = _ext_facades[int(d["v"]) - 1].duplicate()
+	var fade := 0.0 if tier == "near" else (0.18 if tier == "mid" else 0.3)
+	facade.albedo_color = Color(1, 1, 1).lerp(Color(0.78, 0.8, 0.84), fade) \
+		.lerp(Color(1, 1, 1), rng.randf() * 0.25)
+
+	# 主楼体 + 女儿墙 + 楼顶水塔
+	_add_box("slab", Vector3(0, sz.y * 0.5, 0), sz, facade, false, holder)
+	var pw: float = 0.22
+	var ph: float = 0.85
+	_add_box("parapet_n", Vector3(0, sz.y + ph * 0.5, -sz.z * 0.5 + pw * 0.5),
+		Vector3(sz.x, ph, pw), facade, false, holder)
+	_add_box("parapet_s", Vector3(0, sz.y + ph * 0.5, sz.z * 0.5 - pw * 0.5),
+		Vector3(sz.x, ph, pw), facade, false, holder)
+	_add_box("parapet_w", Vector3(-sz.x * 0.5 + pw * 0.5, sz.y + ph * 0.5, 0),
+		Vector3(pw, ph, sz.z - pw * 2.0), facade, false, holder)
+	_add_box("parapet_e", Vector3(sz.x * 0.5 - pw * 0.5, sz.y + ph * 0.5, 0),
+		Vector3(pw, ph, sz.z - pw * 2.0), facade, false, holder)
+	if rng.randf() < 0.6:
+		var tank := MeshInstance3D.new()
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = 0.7
+		cyl.bottom_radius = 0.7
+		cyl.height = 1.1
+		tank.mesh = cyl
+		tank.material_override = _mat_metal
+		tank.position = _ext_local_tank(rng, sz)
+		holder.add_child(tank)
+
+	# 窗格：逐层逐开间，内凹暗玻璃；部分点亮（稀疏、不均匀）
+	var bays: int = maxi(2, int(sz.x / 2.3))
+	var bay_w: float = sz.x / bays
+	var lit_mats := _ext_lit
+	var lit_i := rng.randi() % lit_mats.size()
+	for f in floors:
+		var y_c: float = EXT_FLOOR_H * (float(f) + 0.55)
+		for b in bays:
+			var wx: float = -sz.x * 0.5 + bay_w * (float(b) + 0.5)
+			var lit_p := rng.randf() < (0.22 if tier == "near" else (0.16 if tier == "mid" else 0.10))
+			_ext_window(holder, face, wx, y_c, sz, lit_p, lit_mats[(lit_i + f + b) % lit_mats.size()], rng, tier)
+	# 附加细节
+	if tier != "far":
+		_ext_details(holder, face, sz, floors, rng, tier)
+
+
+func _ext_local_tank(rng: RandomNumberGenerator, sz: Vector3) -> Vector3:
+	return Vector3(rng.randf_range(-sz.x * 0.3, sz.x * 0.3),
+		sz.y + 0.6, rng.randf_range(-sz.z * 0.3, sz.z * 0.3))
+
+
+func _ext_window(holder: Node3D, face: String, u: float, y_c: float, sz: Vector3,
+		lit: bool, mat: StandardMaterial3D, rng: RandomNumberGenerator, tier: String) -> void:
+	# u：沿面横向坐标；face 决定映射到 x/z 与朝向
+	var w: float = 1.15
+	var h: float = 1.5
+	var depth: float = 0.14
+	var pos: Vector3
+	var size: Vector3
+	var sign_v := 1.0
+	if face == "S":
+		sign_v = 1.0
+		pos = Vector3(u, y_c, sz.z * 0.5 - depth * 0.5)
+		size = Vector3(w, h, depth)
+	elif face == "N":
+		pos = Vector3(u, y_c, -sz.z * 0.5 + depth * 0.5)
+		size = Vector3(w, h, depth)
+	elif face == "W":
+		pos = Vector3(-sz.x * 0.5 + depth * 0.5, y_c, u)
+		size = Vector3(depth, h, w)
+	else:
+		pos = Vector3(sz.x * 0.5 - depth * 0.5, y_c, u)
+		size = Vector3(depth, h, w)
+	if lit:
+		# 点亮：发光窗直接内凹（不盖暗玻璃）
+		var inner := pos
+		var isize := size
+		if face == "S" or face == "N":
+			inner = Vector3(pos.x, y_c, pos.z - sign_v * 0.06)
+			isize = Vector3(w - 0.1, h - 0.1, 0.08)
+		else:
+			inner = Vector3(pos.x - sign_v * 0.06, y_c, pos.z)
+			isize = Vector3(0.08, h - 0.1, w - 0.1)
+		_add_box("ext_lit", inner, isize, mat, false, holder)
+	else:
+		_add_box("ext_win", pos, size, _ext_glass_dark, false, holder)
+	if tier == "near":
+		# 窗框（浅色边框，让窗格在暗面上读得出来）
+		var fpos := pos
+		var fsize := size
+		if face == "S" or face == "N":
+			fpos = Vector3(pos.x, y_c, pos.z + sign_v * 0.04)
+			fsize = Vector3(w + 0.14, h + 0.14, depth * 0.8)
+		else:
+			fpos = Vector3(pos.x + sign_v * 0.04, y_c, pos.z)
+			fsize = Vector3(depth * 0.8, h + 0.14, w + 0.14)
+		_add_box("ext_frame", fpos, fsize, _ext_frame_mat, false, holder)
+
+
+func _ext_details(holder: Node3D, face: String, sz: Vector3, floors: int,
+		rng: RandomNumberGenerator, tier: String) -> void:
+	# 阳台、空调外机、晾衣杆+衣物：贴在面向屋内的那一面
+	var bays: int = maxi(2, int(sz.x / 2.3))
+	var bay_w: float = sz.x / bays
+	var out := 1.0
+	for f in floors:
+		var y0: float = EXT_FLOOR_H * float(f)
+		# 阳台（隔层出现）
+		if f % 2 == 0 and rng.randf() < 0.8:
+			var by: float = y0 + 0.1
+			for b in bays:
+				if rng.randf() < 0.5:
+					var u: float = -sz.x * 0.5 + bay_w * (float(b) + 0.5)
+					_ext_balcony(holder, face, u, by, bay_w * 0.7, sz)
+		# 空调外机（贴窗边）
+		if rng.randf() < 0.75:
+			var u2: float = -sz.x * 0.5 + bay_w * rng.randf_range(0.2, 0.8)
+			var ay: float = y0 + EXT_FLOOR_H * 0.55 + rng.randf_range(-0.3, 0.3)
+			_ext_ac(holder, face, u2, ay, sz)
+		# 晾衣杆 + 衣物
+		if rng.randf() < 0.45:
+			var u3: float = -sz.x * 0.5 + bay_w * rng.randf_range(0.3, 0.7)
+			_ext_pole(holder, face, u3, y0 + EXT_FLOOR_H * 0.85, sz, rng)
+
+
+func _ext_face_pos(face: String, sz: Vector3, u: float, out: float, y: float) -> Vector3:
+	if face == "S":
+		return Vector3(u, y, sz.z * 0.5 + out)
+	if face == "N":
+		return Vector3(u, y, -sz.z * 0.5 - out)
+	if face == "W":
+		return Vector3(-sz.x * 0.5 - out, y, u)
+	return Vector3(sz.x * 0.5 + out, y, u)
+
+
+func _ext_size(face: String, along: float, out: float, thick: float) -> Vector3:
+	if face == "S" or face == "N":
+		return Vector3(along, thick, out)
+	return Vector3(out, thick, along)
+
+
+func _ext_balcony(holder: Node3D, face: String, u: float, y: float, w: float, sz: Vector3) -> void:
+	var out_d := 0.5
+	var base := _ext_face_pos(face, sz, u, out_d * 0.5, y + 0.06)
+	_add_box("ext_balcony", base, _ext_size(face, w, out_d, 0.12), _mat_wood, false, holder)
+	var rail_h := 0.95
+	var rail_c := _ext_face_pos(face, sz, u, out_d * 0.9, y + 0.12 + rail_h * 0.5)
+	_add_box("ext_rail_f", rail_c, _ext_size(face, w, 0.04, rail_h), _mat_metal, false, holder)
+	var side_off := w * 0.5
+	var rail_l := _ext_face_pos(face, sz, u - side_off, out_d * 0.5, y + 0.12 + rail_h * 0.5)
+	_add_box("ext_rail_l", rail_l, _ext_size(face, 0.04, out_d, rail_h), _mat_metal, false, holder)
+	var rail_r := _ext_face_pos(face, sz, u + side_off, out_d * 0.5, y + 0.12 + rail_h * 0.5)
+	_add_box("ext_rail_r", rail_r, _ext_size(face, 0.04, out_d, rail_h), _mat_metal, false, holder)
+
+
+func _ext_ac(holder: Node3D, face: String, u: float, y: float, sz: Vector3) -> void:
+	var p := _ext_face_pos(face, sz, u, 0.2, y)
+	_add_box("ext_ac", p, _ext_size(face, 0.45, 0.32, 0.55), _mat_metal, false, holder)
+
+
+func _ext_pole(holder: Node3D, face: String, u: float, y: float, sz: Vector3, rng: RandomNumberGenerator) -> void:
+	var p := _ext_face_pos(face, sz, u, 0.55, y)
+	_add_box("ext_pole", p, _ext_size(face, 0.035, 1.2, 0.035), _mat_metal, false, holder)
+	for i in 2:
+		if rng.randf() < 0.7:
+			var cx := u + rng.randf_range(-0.35, 0.35)
+			var cp := _ext_face_pos(face, sz, cx, 0.5 + rng.randf_range(-0.1, 0.1), y - 0.28)
+			var cloth := _ext_cloth[rng.randi() % _ext_cloth.size()]
+			_add_box("ext_cloth", cp, _ext_size(face, 0.34, 0.03, 0.42), cloth, false, holder)
+
+
+func _ext_wire(p1: Vector3, p2: Vector3, p3: Vector3) -> void:
+	_ext_wire_seg(p1, p2)
+	_ext_wire_seg(p2, p3)
+
+
+func _ext_wire_seg(p1: Vector3, p2: Vector3) -> void:
+	var a := _ext(p1.x, p1.y, p1.z)
+	var b := _ext(p2.x, p2.y, p2.z)
+	var mid := (a + b) * 0.5
+	var len := a.distance_to(b)
+	if len < 0.3:
+		return
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.025, 0.025, len)
+	mi.mesh = bm
+	mi.material_override = _solid(Color(0.08, 0.08, 0.09), 0.8)
+	add_child(mi)
+	mi.position = mid
+	mi.look_at(b, Vector3.UP)
