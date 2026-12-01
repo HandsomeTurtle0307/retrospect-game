@@ -131,6 +131,7 @@ func _ready() -> void:
 func _make_materials() -> void:
 	_mat_wall = _pbr2("Plaster003", Color(0.93, 0.89, 0.82), 0.3, 0.3)
 	_mat_floor = _pbr2("WoodFloor051", Color(0.82, 0.76, 0.70), 0.55, 0.7)
+	_mat_floor.roughness = 0.65
 	_mat_tile = _pbr2("Tiles141", Color(0.93, 0.92, 0.90), 0.7, 0.6)
 	_mat_kitchen_tile = _pbr2("Tiles138", Color(0.9, 0.89, 0.86), 0.6, 0.6)
 	_mat_ceil = _solid(Color(0.95, 0.94, 0.92), 1.0)
@@ -161,6 +162,7 @@ func _make_materials() -> void:
 func _pbr2(folder: String, tint: Color, uv_scale: float, normal_scale: float = 0.6) -> StandardMaterial3D:
 	# ambientCG 2K-JPG 布局：assets/textures/pbr/<folder>/{albedo,normal,rough}.jpg
 	var mat := StandardMaterial3D.new()
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	mat.albedo_color = tint
 	mat.uv1_triplanar = true
 	mat.uv1_scale = Vector3(uv_scale, uv_scale, uv_scale)
@@ -229,6 +231,7 @@ func _textured(base_name: String, tint: Color, roughness: float,
 
 func _solid(color: Color, roughness: float) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	mat.albedo_color = color
 	mat.roughness = roughness
 	return mat
@@ -478,6 +481,7 @@ func _build_lights() -> void:
 		var light := OmniLight3D.new()
 		light.name = "lamp_" + str(key)
 		light.position = at
+		light.shadow_enabled = true
 		light.light_color = Color(1.0, 0.88, 0.72)
 		light.light_energy = 0.75
 		light.omni_range = 4.8
@@ -772,7 +776,105 @@ func _build_furniture() -> void:
 	_add_box("mirror_frame", Vector3(0, 1.55, 0), Vector3(0.6, 0.8, 0.03), _mat_wood, false, mirror)
 	_add_box("mirror_glass", Vector3(0, 1.55, 0.02), Vector3(0.54, 0.72, 0.01), _mat_screen, false, mirror)
 
-	# 储藏间：架子贴东墙、柜子贴西墙、中间箱子堆
+	# 储藏间：扬尘
+	_build_dust("dust_storage", 9.4, 1.4, 3.0, 1.6)
+
+	# 走廊：北墙两幅挂画
+	_build_painting("hall_art_1", 2.6, 3.02, 0, 0.9, 0.65, Color(0.55, 0.6, 0.52))
+	_build_painting("hall_art_2", 6.3, 3.02, 0, 0.75, 0.55, Color(0.72, 0.62, 0.5))
+
+	# 主卧：床尾地毯 + 床头挂画
+	_build_rug("master_rug", 1.8, 6.7, 0, 2.2, 1.4, Color(0.62, 0.55, 0.47))
+	_build_painting("master_art", 1.8, 8.32, 180, 0.9, 0.6, Color(0.58, 0.54, 0.6))
+
+	# 次卧：床边地毯 + 书桌上方挂画
+	_build_rug("second_rug", 1.4, 2.3, 0, 1.8, 1.2, Color(0.55, 0.58, 0.52))
+	_build_painting("second_art", 2.6, 0.06, 180, 0.7, 0.5, Color(0.62, 0.5, 0.45))
+
+	# 餐厅：北墙挂画 + 餐边柜
+	_build_painting("dining_art", 9.6, 5.42, 180, 0.9, 0.6, Color(0.5, 0.56, 0.5))
+	_build_wardrobe("dining_sideboard", 10.1, 5.72, 0, 1.4)
+
+	# 客厅：沙发区地毯 + 餐边柜旁绿意（深色柜）
+	_build_rug("living_rug", 5.6, 6.5, 0, 2.4, 1.7, Color(0.58, 0.5, 0.44))
+
+	# 卫生间：毛巾架（西墙淋浴旁）
+	_build_towel_rack(4.15, 2.55, 90)
+
+	# 玄关：衣钩（东墙）
+	_build_hook_rail(10.9, 9.0, 270)
 	_place_model("Shelf_01", 10.5, 1.4, 270)
 	_build_wardrobe("storage_wardrobe", 7.72, 1.2, 90, 1.6)
 	_build_box_pile(9.55, 1.25)
+	_build_box_pile(8.35, 1.9)
+	_build_box_pile(9.3, 1.85)
+	# 靠墙散落的单箱
+	for bx in [[8.1, 0.45], [9.0, 0.45], [9.85, 0.45], [10.35, 1.95]]:
+		_add_box("loose_box", _fp(bx[0], bx[1]) + Vector3(0, 0.22, 0),
+			Vector3(0.44, 0.44, 0.5), _mat_cardboard, true)
+
+
+# ---- 软装 ----
+
+func _build_painting(name: String, x: float, z: float, rot_y: float, w: float, h: float, art: Color) -> void:
+	# 挂画：木框 + 素色"画作"，中心默认离地 1.55（感知）
+	var holder := _furn_holder(name, x, z, rot_y)
+	var cy: float = 1.55 * OBJ_SCALE
+	_add_box("frame", Vector3(0, cy, 0), Vector3(w, h, 0.05 * OBJ_SCALE), _mat_wood, false, holder)
+	_add_box("canvas", Vector3(0, cy, 0.035 * OBJ_SCALE), Vector3(w - 0.1, h - 0.1, 0.015 * OBJ_SCALE), _solid(art, 0.9), false, holder)
+
+
+func _build_rug(name: String, x: float, z: float, rot_y: float, w: float, d: float, tint: Color) -> void:
+	var holder := _furn_holder(name, x, z, rot_y)
+	var rug := _solid(tint, 0.95)
+	rug.uv1_triplanar = false
+	_add_box("rug", Vector3(0, 0.015 * OBJ_SCALE, 0), Vector3(w, 0.03 * OBJ_SCALE, d), rug, false, holder)
+
+
+func _build_towel_rack(x: float, z: float, rot_y: float) -> void:
+	var holder := _furn_holder("towel_rack", x, z, rot_y)
+	_add_box("bar", Vector3(0, 1.5 * OBJ_SCALE, 0), Vector3(0.7, 0.035, 0.035), _mat_metal, false, holder)
+	for sx in [-1.0, 1.0]:
+		_add_box("towel", Vector3(sx * 0.18, 1.32 * OBJ_SCALE, 0.02), Vector3(0.3, 0.42, 0.05), _mat_white, false, holder)
+
+
+func _build_hook_rail(x: float, z: float, rot_y: float) -> void:
+	var holder := _furn_holder("hook_rail", x, z, rot_y)
+	_add_box("rail", Vector3(0, 1.6 * OBJ_SCALE, 0), Vector3(0.8, 0.05, 0.04), _mat_wood, false, holder)
+	for sx in [-1.0, 0.0, 1.0]:
+		_add_box("hook", Vector3(sx * 0.25, 1.52 * OBJ_SCALE, 0.03), Vector3(0.035, 0.1, 0.035), _mat_metal, false, holder)
+
+
+func _build_dust(name: String, x: float, z: float, span_x: float, span_z: float) -> void:
+	# 扬尘：窗光里的浮尘（储藏间）
+	var particles := GPUParticles3D.new()
+	particles.name = name
+	particles.amount = 100
+	particles.lifetime = 9.0
+	particles.preprocess = 8.0
+	particles.position = _fp(x, z)
+	particles.position.y = 1.6 * OBJ_SCALE
+
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.008 * OBJ_SCALE, 0.008 * OBJ_SCALE)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(1.0, 0.97, 0.9, 0.26)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.no_depth_test = false
+	quad.material = mat
+	particles.draw_pass_1 = quad
+
+	var proc := ParticleProcessMaterial.new()
+	proc.gravity = Vector3(0.015, -0.02, 0.01)
+	proc.initial_velocity_min = 0.02
+	proc.initial_velocity_max = 0.09
+	proc.direction = Vector3(0.4, 0, 0.3)
+	proc.spread = 80.0
+	var box := BoxShape3D.new()
+	box.size = Vector3(span_x, 2.2, span_z)
+	proc.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	proc.emission_box_extents = box.size * 0.5
+	particles.process_material = proc
+	add_child(particles)
