@@ -651,7 +651,7 @@ func _build_desk(x: float, z: float, rot_y: float) -> void:
 	# 桌上的书与台灯
 	_add_box("books", Vector3(-0.35, 0.81, 0.05), Vector3(0.28, 0.07, 0.2), _mat_fabric, false, holder)
 	_add_box("lamp_rod", Vector3(0.45, 0.88, -0.05), Vector3(0.04, 0.22, 0.04), _mat_metal, false, holder)
-	_add_box("lamp_head", Vector3(0.42, 1.0, 0.02), Vector3(0.16, 0.08, 0.12), _mat_metal, false, holder)
+	_add_box("lamp_head", Vector3(0.45, 1.0, -0.02), Vector3(0.16, 0.08, 0.12), _mat_metal, false, holder)
 
 
 func _build_counter(name: String, x: float, z: float, rot_y: float, length: float) -> void:
@@ -760,13 +760,17 @@ func _build_furniture() -> void:
 	_build_counter("kitchen_e", 10.48, 3.9, 90, 2.4)
 	_add_box("fridge", Vector3(0, 0.9, 0), Vector3(0.7, 1.8, 0.7), _mat_metal, true, _furn_holder("fridge", 10.42, 2.42, 0))
 	_add_box("stove", Vector3(0, 0.96, 0), Vector3(0.55, 0.03, 0.5), _mat_screen, false, _furn_holder("kitchen_stove", 7.75, 3.3, 90))
-	_add_box("sink_basin", Vector3(0, 0.95, 0), Vector3(0.5, 0.04, 0.4), _mat_screen, false, _furn_holder("kitchen_sink", 10.45, 3.6, 90))
+	_add_box("sink_basin", Vector3(0, 0.915, 0), Vector3(0.5, 0.045, 0.4), _mat_screen, false, _furn_holder("kitchen_sink", 10.45, 3.6, 90))
 
 	# 卫生间（合并后）：淋浴西南角、马桶西墙、洗手台/洗衣机贴北
 	_build_shower(3.75, 1.1)
 	_build_toilet(3.95, 2.55, 90)
 	_build_sink(5.6, 1.22, 0)
 	_build_washing_machine(6.5, 1.22, 0)
+	# 镜子（洗手台上方，贴北墙）
+	var mirror := _furn_holder("bath_mirror", 5.6, 1.08, 0)
+	_add_box("mirror_frame", Vector3(0, 1.55, 0), Vector3(0.6, 0.8, 0.03), _mat_wood, false, mirror)
+	_add_box("mirror_glass", Vector3(0, 1.55, 0.02), Vector3(0.54, 0.72, 0.01), _mat_screen, false, mirror)
 
 	# 储藏间：架子贴东墙、柜子贴西墙、中间箱子堆
 	_place_model("Shelf_01", 10.5, 1.4, 270)
