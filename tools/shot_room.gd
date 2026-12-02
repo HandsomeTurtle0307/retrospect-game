@@ -6,7 +6,7 @@ const SHOTS := [
 	{"name": "entry", "pos": Vector3(11.515, 2.40, 19.879), "target": Vector3(11.515, 2.03, 13.000)},
 	{"name": "living", "pos": Vector3(10.780, 2.40, 12.121), "target": Vector3(16.170, 1.72, 19.000)},
 	{"name": "master", "pos": Vector3(7.840, 2.40, 14.000), "target": Vector3(2.695, 1.80, 19.000)},
-	{"name": "second", "pos": Vector3(7.840, 2.40, 7.250), "target": Vector3(2.450, 1.80, 1.750)},
+	{"name": "second", "pos": Vector3(3.500, 2.30, 6.700), "target": Vector3(6.500, 1.60, 2.500)},
 	{"name": "kitchen", "pos": Vector3(19.845, 2.40, 12.250), "target": Vector3(24.500, 1.72, 7.000)},
 	{"name": "bath", "pos": Vector3(11.760, 2.40, 7.420), "target": Vector3(9.637, 1.50, 3.549)},
 	{"name": "storage", "pos": Vector3(23.030, 2.40, 5.000), "target": Vector3(22.540, 1.50, 1.500)},
