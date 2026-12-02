@@ -15,6 +15,7 @@ const SHOTS := [
 	{"name": "debug_entry", "pos": Vector3(24.255, 2.30, 21.829), "target": Vector3(24.255, 1.60, 24.250)},
 	{"name": "debug_dining", "pos": Vector3(19.500, 1.60, 12.800), "target": Vector3(24.500, 1.20, 16.500)},
 	{"name": "debug_pillar", "pos": Vector3(18.000, 2.30, 10.500), "target": Vector3(22.500, 2.20, 6.000)},
+	{"name": "debug_rusty", "pos": Vector3(5.500, 2.20, 5.500), "target": Vector3(0.500, 1.50, 3.000)},
 	{"name": "corridor", "pos": Vector3(17.150, 2.40, 9.621), "target": Vector3(9.555, 2.17, 9.621)},
 ]
 
@@ -26,14 +27,8 @@ func _run() -> void:
 	root.add_child(scene)
 	for _i in 20:
 		await process_frame
-
-	# 俯瞰调试：隐藏天花与灯罩（_ready 延迟一帧，必须 await 后执行）
-	for room_entry in scene.ROOMS:
-		var cnode := scene.get_node_or_null("ceiling_" + str(room_entry["name"])) as MeshInstance3D
-		if cnode != null:
-			cnode.visible = false
-	for _i in 20:
-		await process_frame
+	# 俯瞰调试：只在 debug_top 机位隐藏天花，其余机位保持天花
+	var _hidden_ceilings: Array[Node3D] = []
 
 	var player: Node3D = scene.get_node("Player")
 	player.set_physics_process(false)
@@ -47,6 +42,16 @@ func _run() -> void:
 	cam.current = true
 
 	for shot in SHOTS:
+		if shot["name"] == "debug_top":
+			for room_entry in scene.ROOMS:
+				var cn := scene.get_node_or_null("ceiling_" + str(room_entry["name"])) as MeshInstance3D
+				if cn != null:
+					cn.visible = false
+					_hidden_ceilings.append(cn)
+		elif _hidden_ceilings.size() > 0:
+			for cn in _hidden_ceilings:
+				cn.visible = true
+			_hidden_ceilings.clear()
 		cam.global_position = shot["pos"]
 		cam.look_at(shot["target"], Vector3.UP)
 		for _i in 8:
