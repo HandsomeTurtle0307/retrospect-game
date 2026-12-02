@@ -548,6 +548,7 @@ func _build_lights() -> void:
 		"corridor_w": Vector3(1.8, WALL_H - 0.2, 3.9),
 		"entry": Vector3(9.9, WALL_H - 0.2, 9.0),
 		"kitchen_n": Vector3(10.3, WALL_H - 0.2, 4.6),
+		"storage": Vector3(9.1, WALL_H - 0.35, 1.4),
 		"bath": Vector3(5.5, WALL_H - 0.2, 2.15),
 	}
 	for key in spots:
@@ -640,11 +641,12 @@ func _place_model_aligned(rel_path: String, anchor: Vector2, normal: Vector2,
 	var inst: Node3D = packed.instantiate()
 	holder.add_child(inst)
 	holder.rotation.y = deg_to_rad(rot_y)
-	holder.scale = Vector3.ONE * EX_SCALE
+	var ms_al: float = float(MODEL_SCALES.get(rel_path, 1.0))
+	holder.scale = Vector3.ONE * (OBJ_SCALE * ms_al)
 	add_child(holder)
 
 	var aabb := _merged_aabb(inst, Transform3D.IDENTITY)
-	var basis := Basis(Vector3.UP, deg_to_rad(rot_y)).scaled(Vector3.ONE * EX_SCALE)
+	var basis := Basis(Vector3.UP, deg_to_rad(rot_y)).scaled(Vector3.ONE * (OBJ_SCALE * ms_al))
 	var mn := Vector3(1e9, 1e9, 1e9)
 	var mx := Vector3(-1e9, -1e9, -1e9)
 	for cx in [0.0, aabb.size.x]:
@@ -708,8 +710,13 @@ func _place_model(rel_path: String, x: float, z: float, rot_y: float = 0.0, pare
 	body.add_child(shape)
 	holder.add_child(body)
 	holder.rotation.y = deg_to_rad(rot)
-	holder.position = _fp(x, z)
-	holder.scale = Vector3.ONE * OBJ_SCALE
+	var ms: float = float(MODEL_SCALES.get(rel_path, 1.0))
+	if parent != null:
+		holder.position = Vector3(x * OBJ_SCALE, 0, z * OBJ_SCALE)
+		holder.scale = Vector3.ONE * ms
+	else:
+		holder.position = _fp(x, z)
+		holder.scale = Vector3.ONE * (OBJ_SCALE * ms)
 	add_child(holder)
 	return holder
 
@@ -885,9 +892,7 @@ func _build_furniture() -> void:
 	_build_painting("master_art", 1.8, 8.32, 180, 0.9, 0.6, Color(0.58, 0.54, 0.6))
 
 	# ============ 客厅：电视（真机）+ 中式茶角 + 绿植 ============
-	var tv := _place_model("television_02", 3.95, 6.5, 90)
-	if tv != null:
-		tv.scale = Vector3.ONE * (EX_SCALE * 0.72)
+	_place_model("television_02", 3.95, 6.5, 90)
 	# 沙发组（东墙，面向西墙电视）
 	_place_model("Sofa_01", 6.65, 6.5, 270)
 	_place_model("coffee_table_round_01", 5.55, 6.5, 0)
@@ -1045,6 +1050,18 @@ func _build_dust(name: String, x: float, z: float, span_x: float, span_z: float)
 ## 无碰撞——玩家不会走到窗外。
 
 const EX_SCALE := OBJ_SCALE
+# 每个模型的独立缩放（Poly Haven 模型尺度不一，以感知人体尺度为准）
+const MODEL_SCALES := {
+	"steel_frame_shelves_01": 0.1,
+	"chinese_cabinet": 0.75,
+	"painted_wooden_cabinet_02": 0.4,
+	"chinese_armchair": 0.72,
+	"desk_lamp_arm_01": 0.55,
+	"potted_plant_02": 1.6,
+	"vintage_cabinet_01": 0.85,
+	"WoodenTable_01": 1.2,
+	"television_02": 1.4,
+}
 const EXT_FLOOR_H := 3.0  # 感知层高
 const EXT_BUILDINGS := [
 	{ "c": Vector3(8.0, 0, -27.5), "s": Vector3(13, 21, 6.5), "floors": 7, "face": "S", "v": 1, "tier": "near", "seed": 11 },
