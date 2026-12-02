@@ -320,7 +320,7 @@ func _build_floors() -> void:
 				Vector3(rect.size.x, WALL_H, rect.size.y), _mat_wall, true)
 			continue
 
-		var mat: Material = _mat_kitchen_tile if room["name"] == "kitchen" else (_mat_tile if room["name"] == "bath" else _mat_floor)
+		var mat: Material = _mat_tile if room["name"] in ["bath", "kitchen"] else _mat_floor
 		_add_box("floor_" + str(room["name"]), Vector3(cx, -0.05, cz),
 			Vector3(rect.size.x, 0.1, rect.size.y), mat, true)
 		_add_box("ceiling_" + str(room["name"]), Vector3(cx, WALL_H + 0.05, cz),
@@ -458,6 +458,12 @@ func _build_door_leaf(from: Vector2, dir: Vector2, a: float, b: float,
 		var csize := Vector3(width, DOOR_H - 0.06 * OBJ_SCALE, 0.06 * OBJ_SCALE) \
 			if horizontal else Vector3(0.06 * OBJ_SCALE, DOOR_H - 0.06 * OBJ_SCALE, width)
 		_add_box("front_door", cpos, csize, _mat_wood, true)
+		for py in [-0.22, 0.22]:
+			var ppos := cpos + (Vector3(0, py * (DOOR_H - 0.06 * OBJ_SCALE), 0.04 * OBJ_SCALE) if horizontal \
+				else Vector3(0.04 * OBJ_SCALE, py * (DOOR_H - 0.06 * OBJ_SCALE), 0))
+			var psize := Vector3(width * 0.68, (DOOR_H - 0.06 * OBJ_SCALE) * 0.28, 0.012 * OBJ_SCALE) if horizontal \
+				else Vector3(0.012 * OBJ_SCALE, (DOOR_H - 0.06 * OBJ_SCALE) * 0.28, width * 0.68)
+			_add_box("front_panel", ppos, psize, _mat_wood, false)
 		var hpos := cpos + (Vector3(width * 0.5 - 0.12 * OBJ_SCALE, -0.1 * OBJ_SCALE,
 			(0.09 * OBJ_SCALE) * (1.0 if swing == -1 else -1.0)) if horizontal \
 			else Vector3((0.09 * OBJ_SCALE) * (1.0 if swing == -1 else -1.0), -0.1 * OBJ_SCALE,
@@ -551,6 +557,7 @@ func _build_lights() -> void:
 		"kitchen": Vector3(9.1, WALL_H - 0.2, 3.8),
 		"corridor": Vector3(5.4, WALL_H - 0.2, 3.9),
 		"corridor_w": Vector3(1.8, WALL_H - 0.2, 3.9),
+		"corridor_mid": Vector3(3.9, WALL_H - 0.2, 3.9),
 		"entry": Vector3(9.9, WALL_H - 0.2, 9.0),
 		"kitchen_n": Vector3(10.3, WALL_H - 0.2, 4.6),
 		"storage": Vector3(9.1, WALL_H - 0.35, 1.4),
@@ -912,7 +919,7 @@ func _build_furniture() -> void:
 	_add_box("tissue", Vector3(0.35, 0.85, -0.12), Vector3(0.26, 0.15, 0.14), _solid(Color(0.72, 0.68, 0.6), 0.9), false, desk)
 	_add_box("tissue_out", Vector3(0.35, 0.945, -0.12), Vector3(0.1, 0.06, 0.08), _mat_white, false, desk)
 	_build_rug("second_rug", 1.4, 2.3, 0, 1.8, 1.2, Color(0.55, 0.58, 0.52))
-	_build_painting("second_art", 2.6, 0.06, 180, 0.7, 0.5, Color(0.62, 0.5, 0.45))
+	_build_painting("art4", 2.6, 0.06, 180, 0.7, 0.5, Color(1, 1, 1))
 
 	# ============ 主卧：old_bed_frame + 中式立柜 + 条案 ============
 	var bed1 := _place_model_aligned("old_bed_frame", Vector2(1.8, 8.33), Vector2(0, -1), 180)
@@ -926,7 +933,7 @@ func _build_furniture() -> void:
 	_place_model_aligned("chinese_console_table", Vector2(0.05, 5.5), Vector2(1, 0), 90)
 	_place_model("ClassicNightstand_01", 2.9, 7.9, 180)
 	_build_rug("master_rug", 1.8, 6.6, 0, 2.2, 1.4, Color(0.62, 0.55, 0.47))
-	_build_painting("master_art", 1.8, 8.32, 180, 0.9, 0.6, Color(0.58, 0.54, 0.6))
+	_build_painting("art2", 1.8, 8.32, 180, 0.9, 0.6, Color(1, 1, 1))
 
 	# ============ 客厅：电视（真机）+ 中式茶角 + 绿植 ============
 	_place_model("television_02", 3.95, 6.5, 90)
@@ -945,6 +952,7 @@ func _build_furniture() -> void:
 
 	# ============ 餐厅：真餐椅 + 老柜 ============
 	_place_model_aligned("painted_wooden_cabinet_02", Vector2(10.08, 5.45), Vector2(0, 1), 0)
+	_build_painting("art3", 9.0, 5.42, 180, 0.9, 0.6, Color(1, 1, 1))
 	_place_model("WoodenTable_01", 9.1, 6.9, 0)
 	_place_model("dining_chair_02", 8.35, 6.9, 90)
 	_place_model("dining_chair_02", 9.85, 6.9, 270)
@@ -999,8 +1007,8 @@ func _build_furniture() -> void:
 
 	# ============ 走廊：配电箱 + 挂画 ============
 	_place_model_aligned("power_box_01", Vector2(4.6, 3.02), Vector2(0, -1), 180)
-	_build_painting("hall_art_1", 2.6, 3.02, 0, 0.9, 0.65, Color(0.55, 0.6, 0.52))
-	_build_painting("hall_art_2", 6.3, 3.02, 0, 0.75, 0.55, Color(0.72, 0.62, 0.5))
+	_build_painting("art1", 2.6, 3.02, 0, 0.9, 0.65, Color(1, 1, 1))
+	_build_painting("art3", 6.3, 3.02, 0, 0.75, 0.55, Color(1, 1, 1))
 	_build_wainscot()
 	_build_socket_placements()
 
@@ -1013,7 +1021,10 @@ func _build_painting(name: String, x: float, z: float, rot_y: float, w: float, h
 	var cy: float = 1.55 * OBJ_SCALE
 	_add_box("back", Vector3(0, cy, 0.008 * OBJ_SCALE), Vector3(w, h, 0.016 * OBJ_SCALE), _solid(Color(0.5, 0.48, 0.44), 0.9), false, holder)
 	_add_box("frame", Vector3(0, cy, 0.03 * OBJ_SCALE), Vector3(w, h, 0.05 * OBJ_SCALE), _mat_wood, false, holder)
-	_add_box("canvas", Vector3(0, cy, 0.058 * OBJ_SCALE), Vector3(w - 0.1, h - 0.1, 0.015 * OBJ_SCALE), _solid(art, 0.9), false, holder)
+	var canvas_mat := _pbr2("art/" + str(name), Color(1, 1, 1), 0.0, 0.05)
+	canvas_mat.uv1_triplanar = false
+	canvas_mat.uv1_scale = Vector3.ONE
+	_add_box("canvas", Vector3(0, cy, 0.058 * OBJ_SCALE), Vector3(w - 0.1, h - 0.1, 0.015 * OBJ_SCALE), canvas_mat, false, holder)
 	for sx in [-1.0, 1.0]:
 		_add_box("clip", Vector3(sx * w * 0.32, cy + h * 0.42, 0.012 * OBJ_SCALE),
 			Vector3(0.05, 0.05, 0.02 * OBJ_SCALE), _mat_metal, false, holder)
@@ -1129,7 +1140,7 @@ func _build_exterior() -> void:
 	# 户外地坪：大平面暗色铺装
 	var ground := _solid(Color(0.16, 0.16, 0.17), 0.95)
 	ground.uv1_scale = Vector3(0.08, 0.08, 0.08)
-	_add_box("ext_ground", Vector3(0, -0.06, 0), Vector3(300, 0.12, 300), ground, false)
+	_add_box("ext_ground", Vector3(0, -0.25, 0), Vector3(300, 0.12, 300), ground, false)
 	for d in EXT_BUILDINGS:
 		_ext_building(d)
 	# 楼间杂乱电线（北排两栋之间）
