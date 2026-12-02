@@ -115,6 +115,7 @@ var _mat_porcelain: StandardMaterial3D
 var _mat_curtain: StandardMaterial3D
 var _mat_plastic: StandardMaterial3D
 var _mat_detergent: StandardMaterial3D
+var _mat_plastic_old: StandardMaterial3D
 var _mat_shower_glass: StandardMaterial3D
 var _mat_lamp: StandardMaterial3D
 var _mat_ceil: StandardMaterial3D
@@ -193,6 +194,8 @@ func _make_materials() -> void:
 	_mat_plastic.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_mat_detergent = _solid(Color(0.45, 0.6, 0.56, 0.85), 0.5)
 	_mat_detergent.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_mat_plastic_old = _pbr2("porcelain", Color(0.88, 0.84, 0.72), 1.5, 0.05)
+	_mat_plastic_old.roughness = 0.55
 	_mat_porcelain = _solid(Color(0.93, 0.93, 0.92), 0.25)
 	_mat_shower_glass = _solid(Color(0.85, 0.88, 0.92, 0.22), 0.08)
 	_mat_shower_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -200,7 +203,11 @@ func _make_materials() -> void:
 
 	_mat_wood = _textured("wood_grain", Color(0.84, 0.81, 0.76), 0.55, 2.6, 0.22)
 	_mat_white = _textured("linen", Color(0.97, 0.96, 0.93), 0.9, 3.0, 0.12)
-	_mat_metal = _pbr2("Metal049A", Color(0.85, 0.85, 0.86), 1.0, 0.6)
+	_mat_metal = _pbr2("Metal049A", Color(0.8, 0.8, 0.82), 1.0, 0.6)
+	if ResourceLoader.exists("res://assets/textures/pbr/Metal049A/metal.jpg"):
+		_mat_metal.metallic_texture = load("res://assets/textures/pbr/Metal049A/metal.jpg")
+		_mat_metal.metallic = 1.0
+		_mat_metal.roughness = 0.8
 
 	_mat_lamp = _solid(Color(0.96, 0.93, 0.87), 0.9)
 	_mat_lamp.emission_enabled = true
@@ -764,8 +771,15 @@ func _build_desk(x: float, z: float, rot_y: float) -> void:
 
 func _build_counter(name: String, x: float, z: float, rot_y: float, length: float) -> void:
 	var holder := _furn_holder(name, x, z, rot_y)
-	_add_box("cabinet", Vector3(0, 0.45, 0), Vector3(length, 0.9, 0.6), _mat_wood, true, holder)
+	_add_box("kick", Vector3(0, 0.04, -0.06), Vector3(length - 0.1, 0.08, 0.45), _mat_screen, false, holder)
+	_add_box("cabinet", Vector3(0, 0.47, 0), Vector3(length, 0.86, 0.6), _mat_wood, true, holder)
 	_add_box("top", Vector3(0, 0.925, 0), Vector3(length + 0.04, 0.05, 0.64), _mat_tile, false, holder)
+	var doors := int(length / 0.45)
+	for i in doors:
+		var dx: float = -length * 0.5 + length * (float(i) + 0.5) / float(doors)
+		_add_box("cdoor", Vector3(dx, 0.45, 0.3), Vector3(length / float(doors) - 0.03, 0.72, 0.02), _mat_wood, false, holder)
+		_add_box("chandle", Vector3(dx + length / float(doors) * 0.3, 0.62, 0.32),
+			Vector3(0.025, 0.11, 0.03), _mat_metal, false, holder)
 
 
 func _build_toilet(x: float, z: float, rot_y: float) -> void:
@@ -807,8 +821,14 @@ func _build_tv(name: String, x: float, z: float, rot_y: float) -> void:
 
 func _build_shoe_cabinet(x: float, z: float, rot_y: float) -> void:
 	var holder := _furn_holder("shoe_cabinet", x, z, rot_y)
-	_add_box("body", Vector3(0, 0.35, 0), Vector3(1.0, 0.7, 0.35), _mat_wood, true, holder)
-	_add_box("seam", Vector3(0, 0.35, 0.18), Vector3(0.015, 0.6, 0.01), _mat_white, false, holder)
+	_add_box("body", Vector3(0, 0.4, 0), Vector3(1.0, 0.65, 0.35), _mat_wood, true, holder)
+	for sx in [-1.0, 1.0]:
+		_add_box("door", Vector3(sx * 0.24, 0.4, 0.176), Vector3(0.46, 0.58, 0.02), _mat_wood, false, holder)
+		_add_box("handle", Vector3(sx * 0.05, 0.42, 0.19), Vector3(0.025, 0.11, 0.03), _mat_metal, false, holder)
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			_add_box("foot", Vector3(sx * 0.4, 0.04, sz * 0.12), Vector3(0.06, 0.08, 0.06), _mat_wood, false, holder)
+	_add_box("seam", Vector3(0, 0.4, 0.175), Vector3(0.015, 0.56, 0.01), _mat_white, false, holder)
 
 
 func _build_box_pile(x: float, z: float) -> void:
@@ -868,11 +888,15 @@ func _build_furniture() -> void:
 	var tv := _place_model("television_02", 3.95, 6.5, 90)
 	if tv != null:
 		tv.scale = Vector3.ONE * (EX_SCALE * 0.72)
+	# 沙发组（东墙，面向西墙电视）
+	_place_model("Sofa_01", 6.65, 6.5, 270)
+	_place_model("coffee_table_round_01", 5.55, 6.5, 0)
+	_place_model("ArmChair_01", 6.6, 5.35, 225)
 	# 中式茶角（南东角，破格局匀称）
 	_place_model_aligned("chinese_tea_table", Vector2(7.32, 7.95), Vector2(-0.5, -0.85), 215)
 	_place_model("chinese_armchair", 6.55, 7.85, 130)
 	_place_model("chinese_armchair", 7.35, 7.05, 250)
-	_place_model("potted_plant_01", 4.05, 5.15, 0)
+	_place_model("potted_plant_02", 4.05, 5.15, 0)
 	_build_rug("living_rug", 5.6, 6.5, 0, 2.4, 1.7, Color(0.58, 0.5, 0.44))
 	_build_shoe_cabinet(6.35, 8.15, 180)
 	_place_model("book_encyclopedia_set_01", 6.6, 8.12, 180)
@@ -897,15 +921,25 @@ func _build_furniture() -> void:
 	_build_shower(3.75, 1.1)
 	_build_toilet(3.95, 2.55, 90)
 	_build_sink(5.6, 1.22, 0)
+	# 龙头（立柱+弯嘴）
+	var faucet := _furn_holder("faucet", 5.6, 1.06, 0)
+	_add_box("faucet_riser", Vector3(0, 1.06 * OBJ_SCALE + 0.06, 0), Vector3(0.045, 0.12, 0.045), _mat_metal, false, faucet)
+	_add_box("faucet_spout", Vector3(0, 1.06 * OBJ_SCALE + 0.13, 0.07), Vector3(0.04, 0.035, 0.16), _mat_metal, false, faucet)
 	_build_washing_machine(6.5, 1.22, 0)
+	# 洗衣机旋钮
+	var wm := scene_get("washer")
+	if wm != null:
+		_add_box("wm_knob", Vector3(0.18, 0.62, 0.31), Vector3(0.07, 0.07, 0.04), _mat_screen, false, wm)
 	var mirror := _furn_holder("bath_mirror", 5.6, 1.08, 0)
 	_add_box("mirror_frame", Vector3(0, 1.55, 0), Vector3(0.6, 0.8, 0.03), _mat_wood, false, mirror)
 	_add_box("mirror_glass", Vector3(0, 1.55, 0.02), Vector3(0.54, 0.72, 0.01), _mat_screen, false, mirror)
+	for sx in [-1.0, 1.0]:
+		_add_box("mirror_clip", Vector3(sx * 0.2, 1.9, 0.01), Vector3(0.05, 0.06, 0.02), _mat_metal, false, mirror)
 	_build_towel_rack(4.15, 2.55, 90)
 
 	# ============ 储藏间：钢架 + 真纸箱 + 军用品箱 ============
 	_place_model("steel_frame_shelves_01", 10.5, 1.4, 270)
-	_build_wardrobe("storage_wardrobe", 7.72, 1.2, 90, 1.6)
+	_place_model_aligned("vintage_cabinet_01", Vector2(7.45, 1.2), Vector2(1, 0), 90)
 	_place_model("cardboard_box_01", 9.55, 1.25, 12)
 	_place_model("cardboard_box_01", 8.35, 1.9, -18)
 	_place_model("cardboard_box_01", 9.3, 1.85, 31)
@@ -920,6 +954,7 @@ func _build_furniture() -> void:
 	_build_painting("hall_art_1", 2.6, 3.02, 0, 0.9, 0.65, Color(0.55, 0.6, 0.52))
 	_build_painting("hall_art_2", 6.3, 3.02, 0, 0.75, 0.55, Color(0.72, 0.62, 0.5))
 	_build_wainscot()
+	_build_socket_placements()
 
 	# ============ 生活杂物 ============
 	_build_clutter()
@@ -928,8 +963,12 @@ func _build_painting(name: String, x: float, z: float, rot_y: float, w: float, h
 	# 挂画：木框 + 素色"画作"，中心默认离地 1.55（感知）
 	var holder := _furn_holder(name, x, z, rot_y)
 	var cy: float = 1.55 * OBJ_SCALE
-	_add_box("frame", Vector3(0, cy, 0), Vector3(w, h, 0.05 * OBJ_SCALE), _mat_wood, false, holder)
-	_add_box("canvas", Vector3(0, cy, 0.035 * OBJ_SCALE), Vector3(w - 0.1, h - 0.1, 0.015 * OBJ_SCALE), _solid(art, 0.9), false, holder)
+	_add_box("back", Vector3(0, cy, 0.008 * OBJ_SCALE), Vector3(w, h, 0.016 * OBJ_SCALE), _solid(Color(0.5, 0.48, 0.44), 0.9), false, holder)
+	_add_box("frame", Vector3(0, cy, 0.03 * OBJ_SCALE), Vector3(w, h, 0.05 * OBJ_SCALE), _mat_wood, false, holder)
+	_add_box("canvas", Vector3(0, cy, 0.058 * OBJ_SCALE), Vector3(w - 0.1, h - 0.1, 0.015 * OBJ_SCALE), _solid(art, 0.9), false, holder)
+	for sx in [-1.0, 1.0]:
+		_add_box("clip", Vector3(sx * w * 0.32, cy + h * 0.42, 0.012 * OBJ_SCALE),
+			Vector3(0.05, 0.05, 0.02 * OBJ_SCALE), _mat_metal, false, holder)
 
 
 func _build_rug(name: String, x: float, z: float, rot_y: float, w: float, d: float, tint: Color) -> void:
@@ -940,10 +979,18 @@ func _build_rug(name: String, x: float, z: float, rot_y: float, w: float, d: flo
 
 
 func _build_towel_rack(x: float, z: float, rot_y: float) -> void:
+	# 真实挂架：两块贴墙固定板 + 斜支架 + 横杆
 	var holder := _furn_holder("towel_rack", x, z, rot_y)
-	_add_box("bar", Vector3(0, 1.5 * OBJ_SCALE, 0), Vector3(0.7, 0.035, 0.035), _mat_metal, false, holder)
+	var hy := 1.5 * OBJ_SCALE
 	for sx in [-1.0, 1.0]:
-		_add_box("towel", Vector3(sx * 0.18, 1.32 * OBJ_SCALE, 0.02), Vector3(0.3, 0.42, 0.05), _mat_white, false, holder)
+		_add_box("plate", Vector3(sx * 0.3, hy, 0.012 * OBJ_SCALE),
+			Vector3(0.09, 0.13, 0.025 * OBJ_SCALE), _mat_metal, false, holder)
+		_add_box("bracket", Vector3(sx * 0.3, hy - 0.05 * OBJ_SCALE, 0.06 * OBJ_SCALE),
+			Vector3(0.035, 0.035, 0.11 * OBJ_SCALE), _mat_metal, false, holder)
+	_add_box("bar", Vector3(0, hy, 0.11 * OBJ_SCALE), Vector3(0.7, 0.03, 0.03), _mat_metal, false, holder)
+	for sx in [-1.0, 1.0]:
+		_add_box("towel", Vector3(sx * 0.18, hy - 0.19 * OBJ_SCALE, 0.12 * OBJ_SCALE),
+			Vector3(0.3, 0.42, 0.05), _mat_white, false, holder)
 
 
 func _build_hook_rail(x: float, z: float, rot_y: float) -> void:
@@ -951,6 +998,9 @@ func _build_hook_rail(x: float, z: float, rot_y: float) -> void:
 	_add_box("rail", Vector3(0, 1.6 * OBJ_SCALE, 0), Vector3(0.8, 0.05, 0.04), _mat_wood, false, holder)
 	for sx in [-1.0, 0.0, 1.0]:
 		_add_box("hook", Vector3(sx * 0.25, 1.52 * OBJ_SCALE, 0.03), Vector3(0.035, 0.1, 0.035), _mat_metal, false, holder)
+	for sx in [-0.3, 0.3]:
+		_add_box("screw", Vector3(sx, 1.62 * OBJ_SCALE, 0.015 * OBJ_SCALE),
+			Vector3(0.025, 0.025, 0.02 * OBJ_SCALE), _mat_metal, false, holder)
 
 
 func _build_dust(name: String, x: float, z: float, span_x: float, span_z: float) -> void:
@@ -1242,7 +1292,7 @@ func _build_curtains(wall: String, a: float, b: float) -> void:
 	var panel_h := 2.45
 	var depth := 0.16
 
-	var folds := [0.0, 0.03, -0.032, 0.024, -0.018]
+	var folds := [0.0, 0.035, -0.038, 0.028, -0.02, 0.016, -0.012]
 	var fw := 0.14
 	if wall == "N":
 		_add_box("curtain_rod", _fp(mid, depth) + Vector3(0, rod_y, 0),
@@ -1251,7 +1301,7 @@ func _build_curtains(wall: String, a: float, b: float) -> void:
 			var h := _furn_holder("curtain_N" + str(int(px * 100)), px, depth, 0)
 			for i in folds.size():
 				_add_box("fold", Vector3(-fw * 0.5 + fw * (float(i) + 0.5) / folds.size(),
-					panel_y, folds[i]), Vector3(fw / folds.size() + 0.01, panel_h, 0.05),
+					panel_y, folds[i]), Vector3(fw / folds.size() + 0.012, panel_h, 0.055),
 					_mat_curtain, false, h)
 	elif wall == "E":
 		_add_box("curtain_rod", _fp(10.8 - depth, mid) + Vector3(0, rod_y, 0),
@@ -1260,7 +1310,7 @@ func _build_curtains(wall: String, a: float, b: float) -> void:
 			var h := _furn_holder("curtain_E" + str(int(pz * 100)), 10.8 - depth, pz, 90)
 			for i in folds.size():
 				_add_box("fold", Vector3(folds[i], panel_y, -fw * 0.5 + fw * (float(i) + 0.5) / folds.size()),
-					Vector3(0.05, panel_h, fw / folds.size() + 0.01), _mat_curtain, false, h)
+					Vector3(0.055, panel_h, fw / folds.size() + 0.012), _mat_curtain, false, h)
 	else:  # W
 		_add_box("curtain_rod", _fp(depth, mid) + Vector3(0, rod_y, 0),
 			Vector3(0.035, 0.035, width + 0.6), _mat_metal, false)
@@ -1268,7 +1318,7 @@ func _build_curtains(wall: String, a: float, b: float) -> void:
 			var h := _furn_holder("curtain_W" + str(int(pz * 100)), depth, pz, 90)
 			for i in folds.size():
 				_add_box("fold", Vector3(folds[i], panel_y, -fw * 0.5 + fw * (float(i) + 0.5) / folds.size()),
-					Vector3(0.05, panel_h, fw / folds.size() + 0.01), _mat_curtain, false, h)
+					Vector3(0.055, panel_h, fw / folds.size() + 0.012), _mat_curtain, false, h)
 
 
 func _build_curtain_placements() -> void:
@@ -1352,6 +1402,12 @@ func _build_clutter() -> void:
 	# 卫生间：洗手台上的漱口杯、马桶边的洁厕剂
 	var bp := _furn_holder("clutter_bath", 5.6, 1.22, 0)
 	_ext_cup(bp, Vector3(0.16, 0.905, 0.05), _mat_porcelain)
+	# 马桶上方置物架（木板+托架）+ 一瓶清洁剂
+	var shelf := _furn_holder("bath_shelf", 3.78, 2.55, 90)
+	_add_box("shelf_board", Vector3(0.32, 1.35 * OBJ_SCALE, 0.05), Vector3(0.55, 0.04, 0.3), _mat_wood, false, shelf)
+	for sx in [-1.0, 1.0]:
+		_add_box("shelf_bracket", Vector3(0.32 + sx * 0.2, 1.24 * OBJ_SCALE, 0.05),
+			Vector3(0.035, 0.22, 0.025), _mat_metal, false, shelf)
 	var cl := _furn_holder("clutter_bath_clean", 4.75, 2.9, 15)
 	var bottle := MeshInstance3D.new()
 	var bm := CylinderMesh.new()
@@ -1414,3 +1470,30 @@ func _ext_cup(parent: Node3D, pos: Vector3, mat: StandardMaterial3D = null) -> v
 	cup.material_override = mat if mat != null else _mat_white
 	cup.position = pos
 	parent.add_child(cup)
+
+
+# ---- 插座与开关（发黄旧塑料，贴墙）----
+
+func _build_socket(name: String, x: float, z: float, rot_y: float, kind: String = "socket") -> void:
+	var holder := _furn_holder(name, x, z, rot_y)
+	var py := 0.32 * OBJ_SCALE if kind == "socket" else 1.15 * OBJ_SCALE
+	var sz := Vector3(0.09, 0.13, 0.02 * OBJ_SCALE) if kind == "socket" else Vector3(0.09, 0.11, 0.02 * OBJ_SCALE)
+	_add_box("plate", Vector3(0, py, 0.011 * OBJ_SCALE), sz, _mat_plastic_old, false, holder)
+	if kind == "socket":
+		for sx in [-1.0, 1.0]:
+			_add_box("hole", Vector3(sx * 0.02, py, 0.023 * OBJ_SCALE),
+				Vector3(0.016, 0.02, 0.005 * OBJ_SCALE), _mat_screen, false, holder)
+	else:
+		_add_box("rocker", Vector3(0, py, 0.024 * OBJ_SCALE),
+			Vector3(0.05, 0.06, 0.008 * OBJ_SCALE), _mat_plastic_old, false, holder)
+
+
+func _build_socket_placements() -> void:
+	_build_socket("socket_liv", 5.4, 4.78, 180)          # 客厅北墙（走廊侧）
+	_build_socket("socket_liv2", 7.3, 8.28, 180)         # 客厅南墙
+	_build_socket("socket_second", 3.48, 0.9, 90)        # 次卧东墙书桌旁
+	_build_socket("socket_master", 0.12, 5.6, 90)        # 主卧西墙
+	_build_socket("socket_kitchen", 10.68, 4.8, 270)     # 厨房东墙
+	_build_socket("socket_bath", 4.05, 1.12, 0, "switch") # 卫生间门口（开关）
+	_build_socket("switch_hall", 7.32, 3.16, 180, "switch") # 走廊进门开关
+	_build_socket("switch_entry", 9.1, 9.58, 0, "switch")   # 玄关开关

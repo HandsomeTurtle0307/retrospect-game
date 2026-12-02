@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://c5xpnlnh66fqb"
-path="res://.godot/imported/potted_plant_01_1k.gltf-6308ceeb2d7b97b2a3b380c6b2388365.scn"
+uid="uid://do2gdh6n88ock"
+path="res://.godot/imported/vintage_cabinet_01_1k.gltf-36bc5b57f95c8082a36f6177bb848103.scn"
 
 [deps]
 
-source_file="res://assets/models/potted_plant_01/potted_plant_01_1k.gltf"
-dest_files=["res://.godot/imported/potted_plant_01_1k.gltf-6308ceeb2d7b97b2a3b380c6b2388365.scn"]
+source_file="res://assets/models/vintage_cabinet_01/vintage_cabinet_01_1k.gltf"
+dest_files=["res://.godot/imported/vintage_cabinet_01_1k.gltf-36bc5b57f95c8082a36f6177bb848103.scn"]
 
 [params]
 
