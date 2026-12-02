@@ -36,4 +36,4 @@ script = ExtResource("1_apartment")
 environment = SubResource("Environment_home")
 
 [node name="Player" parent="." instance=ExtResource("2_player")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.800, 0.08, 18.450)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.380, 0.08, 22.625)
