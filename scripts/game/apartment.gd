@@ -547,7 +547,7 @@ func _build_lights() -> void:
 		"corridor": Vector3(5.4, WALL_H - 0.2, 3.9),
 		"corridor_w": Vector3(1.8, WALL_H - 0.2, 3.9),
 		"entry": Vector3(9.9, WALL_H - 0.2, 9.0),
-		"kitchen_n": Vector3(9.3, WALL_H - 0.2, 3.0),
+		"kitchen_n": Vector3(10.3, WALL_H - 0.2, 4.6),
 		"bath": Vector3(5.5, WALL_H - 0.2, 2.15),
 	}
 	for key in spots:
