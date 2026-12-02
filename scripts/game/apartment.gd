@@ -557,7 +557,7 @@ func _build_lights() -> void:
 		light.position = at
 		light.shadow_enabled = true
 		light.light_color = Color(1.0, 0.88, 0.72)
-		light.light_energy = 1.45
+		light.light_energy = 1.95
 		light.omni_range = 4.8 * OBJ_SCALE
 		light.shadow_enabled = true
 		add_child(light)
