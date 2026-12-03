@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>回视 · 环境音试听</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 34px 8vw 90px;
+    background: #171513; color: #e9e3d7;
+    font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  }
+  h1 { font-size: 26px; font-weight: 600; letter-spacing: .08em; margin: 0 0 8px; }
+  .sub { color: #91897d; font-size: 13px; line-height: 1.9; max-width: 900px; margin: 0; }
+  .ver { color: #5e574d; font-size: 11px; margin-top: 10px; letter-spacing: .08em; }
+  h2 { font-size: 14px; font-weight: 500; color: #b9a98b; letter-spacing: .16em;
+       margin: 40px 0 8px; border-bottom: 1px solid #332d25; padding-bottom: 9px; }
+  .row { display: grid; grid-template-columns: 250px 1fr; gap: 20px;
+         align-items: center; padding: 13px 0; border-bottom: 1px solid #241f1b; }
+  .name { font-size: 14px; color: #e9e3d7; }
+  .name small { display: block; margin-top: 4px; color: #7b7368; font-size: 11.5px; line-height: 1.65; }
+  audio { width: 100%; height: 38px; filter: sepia(.12) brightness(.92); }
+  .buttons { margin: 24px 0 0; display: flex; gap: 10px; flex-wrap: wrap; }
+  button {
+    background: #2b2620; color: #d9d0c1; border: 1px solid #4a4033;
+    padding: 9px 16px; border-radius: 3px; font-size: 13px; cursor: pointer;
+  }
+  button:hover { background: #3a3228; }
+  .note { margin-top: 38px; color: #756c60; font-size: 12px; line-height: 1.95; }
+  code { color: #b8a98c; }
+</style>
+</head>
+<body>
+  <h1>回视 · 窗外 / 楼道环境音</h1>
+  <p class="sub">
+    全部是“隔着一层窗/一堵墙”的距离感。游戏里室外声会再经过 Outside 总线低通，
+    楼道/家门声经过 Corridor 低通 + 轻混响；这里是干声，会比游戏内稍近、稍亮。
+    建议戴耳机，音量先调低。
+  </p>
+  <p class="ver">2026-12-02 · 第二版：小雨稀疏滴答 / 人声改为声带脉冲+共振峰 / 新增汽车喇叭 / 家门开关</p>
+
+  <div class="buttons">
+    <button id="mix">循环层混合试听</button>
+    <button id="rainLight">只听小雨</button>
+    <button id="rainMedium">只听中雨</button>
+    <button id="rainHeavy">只听大雨</button>
+    <button id="rainStorm">只听暴雨</button>
+    <button id="stop">全部停止</button>
+  </div>
+
+  <h2>持续层 · 循环</h2>
+
+  <div class="row">
+    <div class="name">小雨（窗玻璃）<small>Eryliaa / Pixabay · 4:14 循环 · 雨点打在玻璃上</small></div>
+    <audio id="rain_light" controls loop preload="metadata" src="assets/audio/ambience/amb_rain_window_eryliaa.mp3"></audio>
+  </div>
+  <div class="row">
+    <div class="name">纯雨（室外备用）<small>DRAGON-STUDIO / Pixabay · 12:45 循环 · 当前未接入</small></div>
+    <audio id="rain_light_pure" controls loop preload="metadata" src="assets/audio/ambience/amb_rain_light_dragon_studio.mp3"></audio>
+  </div>
+  <div class="row">
+    <div class="name">中雨（真实雨声）<small>FeedTheStrayCats / Pixabay · 21s 循环</small></div>
+    <audio id="rain_medium" controls loop preload="metadata" src="assets/audio/ambience/amb_rain_medium_feedthestraycats.mp3"></audio>
+  </div>
+  <div class="row">
+    <div class="name">大雨（窗玻璃）<small>Eryliaa / Pixabay · 34s 循环 · 默认不启用</small></div>
+    <audio id="rain_heavy" controls loop preload="metadata" src="assets/audio/ambience/amb_rain_heavy_window_eryliaa.mp3"></audio>
+  </div>
+  <div class="row">
+    <div class="name">暴雨（含少量雷声）<small>AudioPapkin / Pixabay · 4:03 循环 · 默认不启用</small></div>
+    <audio id="rain_storm" controls loop preload="metadata" src="assets/audio/ambience/amb_rain_storm_audiopapkin.mp3"></audio>
+  </div>
+  <div class="row">
+    <div class="name">远处车流<small>amb_traffic_loop.wav · 24.5s 循环 · 夜间自动降低</small></div>
+    <audio id="traffic" controls loop preload="metadata" src="assets/audio/ambience/amb_traffic_loop.wav"></audio>
+  </div>
+  <div class="row">
+    <div class="name">大风<small>amb_wind_dragon_studio.mp3 · 30s 循环 · 真实录音</small></div>
+    <audio id="wind" controls loop preload="metadata" src="assets/audio/ambience/amb_wind_dragon_studio.mp3"></audio>
+  </div>
+  <div class="row">
+    <div class="name">蝉鸣（白天）<small>amb_cicada_loop.wav · 20.5s 循环</small></div>
+    <audio id="cicada" controls loop preload="metadata" src="assets/audio/ambience/amb_cicada_loop.wav"></audio>
+  </div>
+  <div class="row">
+    <div class="name">蟋蟀（夜晚）<small>amb_cricket_loop.wav · 20.5s 循环</small></div>
+    <audio id="cricket" controls loop preload="metadata" src="assets/audio/ambience/amb_cricket_loop.wav"></audio>
+  </div>
+  <div class="row">
+    <div class="name">远处人声（真实街道 Walla-1）<small>Amber2023 / Pixabay · 61s 循环 · 原始录音</small></div>
+    <audio id="voice" controls loop preload="metadata" src="assets/audio/ambience/amb_voice_walla_amber2023.mp3"></audio>
+  </div>
+  <div class="row">
+    <div class="name">夜晚环境（虫鸣/风/远处狗叫）<small>photos_ / Pixabay · 7s 循环 · 夜间底层</small></div>
+    <audio controls loop preload="metadata" src="assets/audio/ambience/amb_night_atmosphere_photos.mp3"></audio>
+  </div>
+
+  <div class="row">
+    <div class="name">清晨（鸟鸣/微风）<small>freesound_community / Pixabay · 1:48 循环 · 默认黄昏不触发</small></div>
+    <audio id="morning" controls loop preload="metadata" src="assets/audio/ambience/amb_morning_freesound.mp3"></audio>
+  </div>
+
+  <h2>预留 · 教室</h2>
+
+  <div class="row">
+    <div class="name">教室嘈杂人声<small>amb_classroom_walla_ejah.mp3 · 57s · 为学校场景预留，尚未接入</small></div>
+    <audio controls loop preload="metadata" src="assets/audio/ambience/amb_classroom_walla_ejah.mp3"></audio>
+  </div>
+
+  <h2>零散事件 · 单次</h2>
+
+  <div class="row">
+    <div class="name">电动车驶过 + 刹车<small>sfx_scooter_pass.wav · 7.0s · 低频电机嗡鸣，不是警报</small></div>
+    <audio controls preload="metadata" src="assets/audio/ambience/sfx_scooter_pass.wav"></audio>
+  </div>
+  <div class="row">
+    <div class="name">汽车喇叭（两声短哔）<small>freesound_community / Pixabay · 双响</small></div>
+    <audio controls preload="metadata" src="assets/audio/ambience/sfx_car_horn_freesound.mp3"></audio>
+  </div>
+  <div class="row">
+    <div class="name">汽车长鸣（一声）<small>Universfield / Pixabay · 长按</small></div>
+    <audio controls preload="metadata" src="assets/audio/ambience/sfx_car_horn_long_universfield.mp3"></audio>
+  </div>
+  <div class="row">
+    <div class="name">自行车铃<small>sfx_bicycle_bell_arunangshubanerjee.mp3 · 1s · 远处经过</small></div>
+    <audio controls preload="metadata" src="assets/audio/ambience/sfx_bicycle_bell_arunangshubanerjee.mp3"></audio>
+  </div>
+  <div class="row">
+    <div class="name">狗吠（较响）<small>DRAGON-STUDIO / Pixabay · 2s</small></div>
+    <audio controls preload="metadata" src="assets/audio/ambience/sfx_dog_bark_dragon_studio.mp3"></audio>
+  </div>
+  <div class="row">
+    <div class="name">老狗嚎叫<small>DRAGON-STUDIO / Pixabay · 1s · 夜间偏多</small></div>
+    <audio controls preload="metadata" src="assets/audio/ambience/sfx_dog_howl_dragon_studio.mp3"></audio>
+  </div>
+  <div class="row">
+    <div class="name">远处雷声<small>sfx_distant_thunder_derrickmckinnon.mp3 · 40s · 雨越大越容易出现</small></div>
+    <audio controls preload="metadata" src="assets/audio/ambience/sfx_distant_thunder_derrickmckinnon.mp3"></audio>
+  </div>
+  <div class="row">
+    <div class="name">室内脚步（单步）<small>EAGLAXLE / Pixabay · 清脆地面 · 走一步播一次</small></div>
+    <audio controls preload="metadata" src="assets/audio/footsteps/sfx_footstep_indoor_eaglaxle.mp3"></audio>
+  </div>
+  <div class="row">
+    <div class="name">室外脚步 1（干地）<small>Universfield / Pixabay · 单步</small></div>
+    <audio controls preload="metadata" src="assets/audio/footsteps/sfx_footstep_outdoor_universfield_1.mp3"></audio>
+  </div>
+  <div class="row">
+    <div class="name">室外脚步 2（干地）<small>Universfield / Pixabay · 单步</small></div>
+    <audio controls preload="metadata" src="assets/audio/footsteps/sfx_footstep_outdoor_universfield_2.mp3"></audio>
+  </div>
+  <div class="row">
+    <div class="name">湿地脚步 1（溅水）<small>Universfield / Pixabay · 单步</small></div>
+    <audio controls preload="metadata" src="assets/audio/footsteps/sfx_footstep_wet_universfield_1.mp3"></audio>
+  </div>
+  <div class="row">
+    <div class="name">湿地脚步 2（溅水）<small>Universfield / Pixabay · 单步</small></div>
+    <audio controls preload="metadata" src="assets/audio/footsteps/sfx_footstep_wet_universfield_2.mp3"></audio>
+  </div>
+  <div class="row">
+    <div class="name">草地脚步（单步）<small>freesound_community / Pixabay · 0.64s · 从长录音截取</small></div>
+    <audio controls preload="metadata" src="assets/audio/footsteps/sfx_footstep_grass_freesound.wav"></audio>
+  </div>
+  <div class="row">
+    <div class="name">楼道水泥地脚步<small>freesound_community / Pixabay · 7s · 有人经过</small></div>
+    <audio controls preload="metadata" src="assets/audio/ambience/sfx_concrete_footsteps_freesound.mp3"></audio>
+  </div>
+  <div class="row">
+    <div class="name">空旷回音脚步<small>freesound_community / Pixabay · 36s · 环境事件，非玩家脚步</small></div>
+    <audio controls preload="metadata" src="assets/audio/ambience/sfx_footsteps_cellar_freesound.mp3"></audio>
+  </div>
+  <div class="row">
+    <div class="name">楼上脚步<small>sfx_upstairs_steps.wav · 8.0s</small></div>
+    <audio controls preload="metadata" src="assets/audio/ambience/sfx_upstairs_steps.wav"></audio>
+  </div>
+  <p class="note">
+    文件目录：<code>assets/audio/ambience/</code>，雨声在 <code>assets/audio/</code>。
+    生成脚本：<code>tools/gen_ambience.py</code>（雨声 <code>tools/gen_audio.py</code>）。
+    所有音频为程序化合成，随项目 GPL-3.0 发布。
+  </p>
+
+<script>
+  const all = Array.from(document.querySelectorAll("audio"));
+  const byId = id => document.getElementById(id);
+  const stopAll = () => all.forEach(a => { a.pause(); a.currentTime = 0; });
+
+  byId("stop").addEventListener("click", stopAll);
+
+  byId("rainLight").addEventListener("click", () => {
+    stopAll();
+    byId("rain_light").volume = 1.0;
+    byId("rain_light").play();
+  });
+
+  byId("rainMedium").addEventListener("click", () => {
+    stopAll();
+    byId("rain_medium").volume = 1.0;
+    byId("rain_medium").play();
+  });
+
+  byId("rainHeavy").addEventListener("click", () => {
+    stopAll();
+    byId("rain_heavy").volume = 1.0;
+    byId("rain_heavy").play();
+  });
+
+  byId("rainStorm").addEventListener("click", () => {
+    stopAll();
+    byId("rain_storm").volume = 1.0;
+    byId("rain_storm").play();
+  });
+
+  byId("mix").addEventListener("click", () => {
+    stopAll();
+    const gains = {
+      rain_light: 0.55, rain_medium: 0.55, traffic: 0.5, wind: 0.4,
+      cicada: 0.25, cricket: 0.3, voice: 0.35
+    };
+    for (const [id, gain] of Object.entries(gains)) {
+      const a = byId(id);
+      a.volume = gain;
+      a.play();
+    }
+  });
+</script>
+</body>
+</html>

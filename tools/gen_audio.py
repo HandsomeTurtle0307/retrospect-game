@@ -49,10 +49,11 @@ BASE: dict = {
 }
 
 PRESETS: dict[str, dict] = {
-    # 小雨：亮、薄、雨点稀而脆
-    "light": dict(BASE, hiss=0.72, rumble=0.06, air=0.46, lfo=0.14,
-                  body_center=3400.0, low_gain=0.05,
-                  drop_density=30.0, drop_gain=(0.45, 1.00), drop_decay=(20.0, 44.0)),
+    # 小雨：几乎只有稀疏的独立雨滴，雨幕近乎为零
+    "light": dict(BASE, hiss=0.02, rumble=0.005, air=0.0, lfo=0.05,
+                  body_center=2000.0, low_gain=0.0,
+                  drop_density=1.2, drop_gain=(1.20, 2.20), drop_decay=(18.0, 40.0),
+                  drop_center=(700.0, 2600.0)),
     # 中雨：基准，雨点可数
     "medium": dict(BASE, hiss=0.85, rumble=0.12, air=0.38, lfo=0.18,
                    body_center=2600.0, low_gain=0.08,

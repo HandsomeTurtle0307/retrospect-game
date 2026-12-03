@@ -1,9 +1,9 @@
 extends Node
 ## 背景音乐服务（autoload 名：Music）。
-## 目前只有一首主菜单环境曲：低沉、缓慢、不协和音程一个都没用 —— 孤独感来自空旷，
-## 不是来自"阴森"。切换场景时音乐不中断，只有进入游玩场景才淡出。
+## 主菜单环境曲：Relax by VelarioMusic（Pixabay，见 CREDITS.md）。
+## 孤独感来自空旷，不是来自"阴森"；切换场景时音乐不中断，只有进入游玩场景才淡出。
 
-const TRACK := preload("res://assets/audio/music/menu_theme.wav")
+const TRACK := preload("res://assets/audio/music/menu_theme_velariomusic_relax.mp3")
 const BASE_DB := -18.0  # 固定衰减：它是背景，不是主角；玩家音量在其上叠加
 const FADE_IN := 4.0
 const BUS_NAME := "Music"
@@ -18,13 +18,24 @@ func _ready() -> void:
 
 	_ensure_bus()
 	_player = AudioStreamPlayer.new()
-	_player.stream = TRACK
+	_player.stream = _loop_stream(TRACK)
 	_player.bus = BUS_NAME
 	_player.volume_db = BASE_DB
 	add_child(_player)
 
 	# 应用玩家上次设定的音乐音量
 	apply_volume(GameSettings.music_volume)
+
+
+func _loop_stream(stream: AudioStream) -> AudioStream:
+	# MP3 导入默认不循环；复制一份并打开循环
+	var mp3 := stream as AudioStreamMP3
+	if mp3 != null:
+		var copy := mp3.duplicate() as AudioStreamMP3
+		copy.loop = true
+		copy.loop_offset = 0.0
+		return copy
+	return stream
 
 
 func apply_volume(percent: int) -> void:

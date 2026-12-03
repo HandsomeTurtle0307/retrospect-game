@@ -196,6 +196,9 @@ func _on_slider(value: float, key: String) -> void:
 		"audio_sfx":
 			GameSettings.set_sfx_volume(int(value))
 			_set_slider("audio_sfx", value, "%d%%" % int(value))
+		"audio_ambience":
+			GameSettings.set_ambience_volume(int(value))
+			_set_slider("audio_ambience", value, "%d%%" % int(value))
 
 
 func _set_pending_quality(q: int) -> void:
@@ -281,6 +284,7 @@ func _refresh() -> void:
 
 	_set_slider("audio_music", GameSettings.music_volume, "%d%%" % GameSettings.music_volume)
 	_set_slider("audio_sfx", GameSettings.sfx_volume, "%d%%" % GameSettings.sfx_volume)
+	_set_slider("audio_ambience", GameSettings.ambience_volume, "%d%%" % GameSettings.ambience_volume)
 
 	_set_row("content_gore", "显示" if GameSettings.show_gore else "隐藏")
 

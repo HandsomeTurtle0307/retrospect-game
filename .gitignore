@@ -5,6 +5,9 @@
 # 本地助手工作区 / 档案（不进仓库，也不该出现在任何提交里）
 .workbuddy/
 
+# IDE 本地配置（JetBrains / Godot 编辑器）
+.idea/
+
 # 导出签名凭据：export_credentials.cfg 里是 keystore 路径和密码明文，绝不提交
 export_credentials.cfg
 *.keystore

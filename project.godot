@@ -21,6 +21,7 @@ GameSettings="*res://scripts/core/game_settings.gd"
 SceneTransition="*res://scripts/core/scene_transition.gd"
 UiSfx="*res://scripts/core/ui_sfx.gd"
 Music="*res://scripts/core/music.gd"
+Ambience="*res://scripts/core/ambience.gd"
 
 [display]
 

@@ -36,10 +36,203 @@
 - 文件：`assets/audio/amb_rain_*.wav`
 - 生成方式：`tools/gen_audio.py` 程序化合成（本项目原创，随项目同许可发布）
 
-## 背景音乐
+## 背景音乐（菜单）
 
-- 文件：`assets/audio/music/menu_theme.wav`（48 秒无缝循环）
-- 生成方式：`tools/gen_music.py` 程序化合成（本项目原创）
+- 文件：`assets/audio/music/menu_theme_velariomusic_relax.mp3`
+- 名称：Relax
+- 作者：VelarioMusic
+- 来源：Pixabay
+- 许可：Pixabay Content License（https://pixabay.com/service/license-summary/）；可免费商用、无需署名；不得把音乐文件单独再分发
+- 备注：替换早期程序化生成的 `menu_theme.wav`
+
+## 环境音（街道人声）
+
+- 文件：`assets/audio/ambience/amb_voice_walla_amber2023.mp3`
+- 名称：Walla-1
+- 作者：Amber2023
+- 来源：Pixabay
+- 许可：Pixabay Content License（https://pixabay.com/service/license-summary/）；可免费商用、无需署名；不得把音频文件单独再分发
+- 备注：原始街道嘈杂人声，替换之前的程序化合成人声；游戏内会经过 Outside 总线低通，后续再按距离/遮挡做更细的处理
+
+## 环境音（教室人声，预留）
+
+- 文件：`assets/audio/ambience/amb_classroom_walla_ejah.mp3`
+- 名称：Crowd walla - small busy room
+- 作者：ejah_music
+- 来源：Pixabay
+- 许可：Pixabay Content License（https://pixabay.com/service/license-summary/）；可免费商用、无需署名；不得把音频文件单独再分发
+- 备注：为学校/教室场景预留，当前尚未接入任何场景
+
+## 环境音（夜晚，含虫鸣/风/远处狗叫）
+
+- 文件：`assets/audio/ambience/amb_night_atmosphere_photos.mp3`
+- 名称：Dog Barking in the Distance
+- 作者：photos_
+- 来源：Pixabay
+- 许可：Pixabay Content License（https://pixabay.com/service/license-summary/）；可免费商用、无需署名；不得把音频文件单独再分发
+- 备注：7 秒夜录；作为夜间环境底层循环使用，不单独当作狗吠事件
+
+## 环境音（自行车铃）
+
+- 文件：`assets/audio/ambience/sfx_bicycle_bell_arunangshubanerjee.mp3`
+- 名称：Distant Bicycle Bell Ring - Realistic Ambient Sound for Storytelling
+- 作者：arunangshubanerjee
+- 来源：Pixabay
+- 许可：Pixabay Content License（https://pixabay.com/service/license-summary/）；可免费商用、无需署名；不得把音频文件单独再分发
+- 备注：1 秒单次音效，作为远处自行车经过的随机事件
+
+## 环境音（大风）
+
+- 文件：`assets/audio/ambience/amb_wind_dragon_studio.mp3`
+- 名称：Wind Blowing
+- 作者：DRAGON-STUDIO
+- 来源：Pixabay
+- 许可：Pixabay Content License（https://pixabay.com/service/license-summary/）；可免费商用、无需署名；不得把音频文件单独再分发
+- 备注：30 秒环境循环，替换之前程序化合成的风吹树叶
+
+## 环境音（清晨鸟鸣/微风）
+
+- 文件：`assets/audio/ambience/amb_morning_freesound.mp3`
+- 名称：Woods Ambience Summer UK Birds Light Wind Through Trees 4
+- 作者：freesound_community
+- 来源：Pixabay
+- 许可：Pixabay Content License（https://pixabay.com/service/license-summary/）；可免费商用、无需署名；不得把音频文件单独再分发
+- 备注：1 分 48 秒环境循环；只在清晨时段（约 5-11 点）播放，默认黄昏不触发
+
+## 环境音（小雨，窗玻璃）
+
+- 文件：`assets/audio/ambience/amb_rain_window_eryliaa.mp3`
+- 名称：Soft Rain on Window Glass
+- 作者：Eryliaa
+- 来源：Pixabay
+- 许可：Pixabay Content License（https://pixabay.com/service/license-summary/）；可免费商用、无需署名；不得把音频文件单独再分发
+- 备注：4 分 14 秒；小雨 + 雨点打在玻璃上的声音；保留供后续场景接入
+
+## 环境音（小雨，纯雨声）
+
+- 文件：`assets/audio/ambience/amb_rain_light_dragon_studio.mp3`
+- 名称：Relaxing Rain
+- 作者：DRAGON-STUDIO
+- 来源：Pixabay
+- 许可：Pixabay Content License（https://pixabay.com/service/license-summary/）；可免费商用、无需署名；不得把音频文件单独再分发
+- 备注：12 分 45 秒；纯雨声、没有风声；保留作街道/室外场景备用，当前未接入
+
+## 环境音（中雨，真实雨声）
+
+- 文件：`assets/audio/ambience/amb_rain_medium_feedthestraycats.mp3`
+- 名称：Real Rain Sound
+- 作者：FeedTheStrayCats
+- 来源：Pixabay
+- 许可：Pixabay Content License（https://pixabay.com/service/license-summary/）；可免费商用、无需署名；不得把音频文件单独再分发
+- 备注：21 秒真实雨声循环，替换之前程序化合成的中雨
+
+## 环境音（大雨，窗玻璃）
+
+- 文件：`assets/audio/ambience/amb_rain_heavy_window_eryliaa.mp3`
+- 名称：Heavy Rain Hitting Window
+- 作者：Eryliaa
+- 来源：Pixabay
+- 许可：Pixabay Content License（https://pixabay.com/service/license-summary/）；可免费商用、无需署名；不得把音频文件单独再分发
+- 备注：34 秒；大雨打在窗户上的声音；作为大雨循环，默认不启用
+
+## 环境音（远处雷声）
+
+- 文件：`assets/audio/ambience/sfx_distant_thunder_derrickmckinnon.mp3`
+- 名称：Distant Thunder
+- 作者：Derrickmckinnon
+- 来源：Pixabay
+- 许可：Pixabay Content License（https://pixabay.com/service/license-summary/）；可免费商用、无需署名；不得把音频文件单独再分发
+- 备注：40 秒单次雷声；小雨时低概率，中雨/大雨时概率提高
+
+## 环境音（暴雨，含少量雷声）
+
+- 文件：`assets/audio/ambience/amb_rain_storm_audiopapkin.mp3`
+- 名称：Rain and Little Storm
+- 作者：AudioPapkin
+- 来源：Pixabay
+- 许可：Pixabay Content License（https://pixabay.com/service/license-summary/）；可免费商用、无需署名；不得把音频文件单独再分发
+- 备注：4 分 03 秒；暴雨 + 少量雷声；作为 storm 档循环，默认不启用
+
+## 环境音（狗吠）
+
+- 文件：`assets/audio/ambience/sfx_dog_bark_dragon_studio.mp3`
+- 名称：Distant Dog Barking
+- 作者：DRAGON-STUDIO
+- 来源：Pixabay
+- 许可：Pixabay Content License（https://pixabay.com/service/license-summary/）；可免费商用、无需署名；不得把音频文件单独再分发
+- 备注：2 秒单次狗吠；远距离版本由同一条音频经 `Distant` 总线低通 + 混响实时处理，不新增文件
+
+## 环境音（老狗嚎叫）
+
+- 文件：`assets/audio/ambience/sfx_dog_howl_dragon_studio.mp3`
+- 名称：Old Dog Howling
+- 作者：DRAGON-STUDIO
+- 来源：Pixabay
+- 许可：Pixabay Content License（https://pixabay.com/service/license-summary/）；可免费商用、无需署名；不得把音频文件单独再分发
+- 备注：1 秒单次嚎叫；作为夜间偏多的随机事件
+
+## 音效（室内脚步）
+
+- 文件：`assets/audio/footsteps/sfx_footstep_indoor_eaglaxle.mp3`
+- 名称：Generic Footstep 3
+- 作者：EAGLAXLE
+- 来源：Pixabay
+- 许可：Pixabay Content License（https://pixabay.com/service/license-summary/）；可免费商用、无需署名；不得把音频文件单独再分发
+- 备注：单步清脆脚步；保留供后续玩家移动系统接入
+
+## 音效（室外 / 湿地脚步）
+
+- 文件：`assets/audio/footsteps/sfx_footstep_outdoor_universfield_{1,2}.mp3`、`sfx_footstep_wet_universfield_{1,2}.mp3`
+- 名称：Footsteps Walking
+- 作者：Universfield
+- 来源：Pixabay
+- 许可：Pixabay Content License（https://pixabay.com/service/license-summary/）；可免费商用、无需署名；不得把音频文件单独再分发
+- 备注：由一条四步录音按帧切成四段；前两段为干燥室外脚步，后两段为湿地/水声脚步；预留给室外场景
+
+## 音效（草地脚步）
+
+- 文件：`assets/audio/footsteps/sfx_footstep_grass_freesound.wav`
+- 名称：Footsteps
+- 作者：freesound_community
+- 来源：Pixabay
+- 许可：Pixabay Content License（https://pixabay.com/service/license-summary/）；可免费商用、无需署名；不得把音频文件单独再分发
+- 备注：从 61 秒草地行走录音中截取单步（0.64 秒）并归一化；保留供后续玩家移动系统接入
+
+## 音效（楼道 / 水泥地脚步）
+
+- 文件：`assets/audio/ambience/sfx_concrete_footsteps_freesound.mp3`
+- 名称：Concrete Footsteps 1
+- 作者：freesound_community
+- 来源：Pixabay
+- 许可：Pixabay Content License（https://pixabay.com/service/license-summary/）；可免费商用、无需署名；不得把音频文件单独再分发
+- 备注：7 秒水泥地脚步；作为楼道里有人经过的环境事件，走 `Corridor` 总线
+
+## 环境音（空旷回音脚步）
+
+- 文件：`assets/audio/ambience/sfx_footsteps_cellar_freesound.mp3`
+- 名称：Footsteps Cellar
+- 作者：freesound_community
+- 来源：Pixabay
+- 许可：Pixabay Content License（https://pixabay.com/service/license-summary/）；可免费商用、无需署名；不得把音频文件单独再分发
+- 备注：36 秒；空旷空间里有回音的脚步声；作为环境事件，走 `Echo` 总线，不用于玩家走路
+
+## 环境音（汽车喇叭）
+
+- 文件：`assets/audio/ambience/sfx_car_horn_freesound.mp3`
+- 名称：Car Horn Beep Beep Two Beeps Honk Honk
+- 作者：freesound_community
+- 来源：Pixabay
+- 许可：Pixabay Content License（https://pixabay.com/service/license-summary/）；可免费商用、无需署名；不得把音频文件单独再分发
+- 备注：两声短促的汽车喇叭；替换之前程序化合成的双音喇叭
+
+## 环境音（汽车长鸣）
+
+- 文件：`assets/audio/ambience/sfx_car_horn_long_universfield.mp3`
+- 名称：Car Horn 02
+- 作者：Universfield
+- 来源：Pixabay
+- 许可：Pixabay Content License（https://pixabay.com/service/license-summary/）；可免费商用、无需署名；不得把音频文件单独再分发
+- 备注：1 秒一声长鸣；和两声短哔的喇叭分开，作为较低概率的随机事件
 
 ## 界面音效
 
@@ -50,6 +243,11 @@
 
 - 文件：`assets/textures/wall_plaster_*.png`（占位）
 - 生成方式：`tools/gen_textures.py` 程序化生成（本项目原创）
+- 室内 PBR 贴图：`assets/textures/pbr/{Plaster003,WoodFloor051,Tiles141,Fabric081C,Wood098,Metal049A}/`
+- 外景 PBR 贴图：`assets/textures/pbr/{PaintedPlaster016,Tiles138,Tiles141,Metal049A,Wood098,Fabric061,Fabric081C}/`
+- 来源：ambientCG（https://ambientcg.com/），各材质按名称对应 `https://ambientcg.com/view?id=<材质名>`
+- 许可：CC0 1.0 Universal（https://creativecommons.org/publicdomain/zero/1.0/）
+- 下载日期：现有素材记录未包含下载日期
 
 ---
 

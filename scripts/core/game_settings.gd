@@ -45,7 +45,8 @@ var render_scale := 0.85
 var show_gore := true
 var music_volume := 80  # 百分比，0 = 静音
 var sfx_volume := 80    # 界面音效，百分比
-var fov := 68           # 垂直视场角，玩家进场景时由 Player 读取
+var ambience_volume := 80  # 环境音（雨/车流/人声），百分比
+var fov := 90           # 垂直视场角，玩家进场景时由 Player 读取
 
 
 func _ready() -> void:
@@ -140,6 +141,11 @@ func set_sfx_volume(value: int) -> void:
 	sfx_volume = clampi(value, 0, 100)
 	UiSfx.apply_volume(sfx_volume)
 	_persist("audio", "sfx_volume", sfx_volume)
+
+
+func set_ambience_volume(value: int) -> void:
+	ambience_volume = clampi(value, 0, 100)
+	_persist("audio", "ambience_volume", ambience_volume)
 
 
 func set_show_gore(value: bool) -> void:
@@ -243,3 +249,4 @@ func load_from_disk() -> void:
 	show_gore = config.get_value("content", "show_gore", show_gore)
 	music_volume = config.get_value("audio", "music_volume", music_volume)
 	sfx_volume = config.get_value("audio", "sfx_volume", sfx_volume)
+	ambience_volume = config.get_value("audio", "ambience_volume", ambience_volume)

@@ -3,7 +3,6 @@ extends Control
 ## 动效原则：进场时元素依次浮起（0.6s 内完成），悬停只做亮度补间 —— 不加缩放、不加弹跳。
 ## 越安静，进游戏后的变化才越容易被察觉。
 
-const GAME_SCENE := "res://scenes/world/room.tscn"
 const SETTINGS_SCENE := "res://scenes/ui/settings_menu.tscn"
 
 const DIM := Color(0.82, 0.82, 0.80, 1.0)
@@ -99,10 +98,7 @@ func _set_highlight(button: Button, active: bool) -> void:
 
 
 func _on_start_pressed() -> void:
-	if ResourceLoader.exists(GAME_SCENE):
-		SceneTransition.change_scene(GAME_SCENE)
-	else:
-		_flash("这一章还没搭好")
+	_flash("游戏内容已清理，等待重新开发")
 
 
 func _on_settings_pressed() -> void:
