@@ -3,6 +3,13 @@
 本项目整体以 **GNU General Public License v3.0** 发布（见 `LICENSE`）。
 下列第三方素材的许可与来源分别记录，互不影响。
 
+## 素材准入规则
+
+- 外部模型、纹理、音频必须来自可商用、免费/CC0、无需署名或简单署名的合规来源；禁止版权受限、禁止商用、来源不明的素材。
+- 每个素材必须在 `CREDITS.md` 记录：名称、作者、来源 URL、许可、处理方式；需要时附下载日期并保留许可原文。
+- 优先 CC0；其次为允许商用的简单署名许可，并严格满足其署名要求。
+- 3D 材质优先使用完整 PBR 贴图组（albedo/base color、normal、roughness，必要时 metallic/AO），按 Godot PBR 规范导入；不要只用平面色冒充 PBR。缺少 PBR 的素材需说明原因或补齐后再用。
+
 ## Godot Engine 标志
 
 - 文件：`assets/brand/godot_logo_mono_dark.svg`、`assets/brand/godot_icon_mono_dark.svg`
@@ -238,6 +245,16 @@
 
 - 文件：`assets/audio/ui/{hover,click,confirm,back}.wav`
 - 生成方式：`tools/gen_ui_sfx.py` 程序化合成（本项目原创，随项目同许可发布）
+
+## 客餐厅木地板
+
+- 文件：`assets/textures/wood/living_oak_ambientcg.png`（由原始 albedo 调色派生）
+- 名称：WoodFloor051
+- 作者：ambientCG
+- 来源：https://ambientcg.com/view?id=WoodFloor051
+- 许可：CC0 1.0 Universal（https://creativecommons.org/publicdomain/zero/1.0/）
+- 辅助贴图：`assets/textures/pbr/WoodFloor051/{normal,rough,ao}.jpg`（同源、同许可）
+- 处理：调亮、降饱和为浅橡木；贴图旋转 90°、UV 平铺，单板宽约 0.09m；未重绘木纹与拼缝
 
 ## 材质
 

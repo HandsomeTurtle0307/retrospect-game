@@ -14,10 +14,14 @@ const DOOR_W := 0.90
 const SILL_H := 0.90
 const WINDOW_H := 1.20
 
+const LIVING_FLOOR_ALBEDO := preload("res://assets/textures/wood/living_oak_ambientcg.png")
+const LIVING_FLOOR_NORMAL := preload("res://assets/textures/pbr/WoodFloor051/normal.jpg")
+const LIVING_FLOOR_ROUGH := preload("res://assets/textures/pbr/WoodFloor051/rough.jpg")
+const LIVING_FLOOR_AO := preload("res://assets/textures/pbr/WoodFloor051/ao.jpg")
+
 var _arch: Node3D
 var _openings: Node3D
 var _structure: Node3D
-var _furniture: Node3D
 var _lights: Node3D
 var _materials: Dictionary = {}
 
@@ -27,13 +31,12 @@ func _ready() -> void:
 	_arch = _make_group("Architecture")
 	_openings = _make_group("Openings")
 	_structure = _make_group("Structure")
-	_furniture = _make_group("Furniture")
 	_lights = _make_group("Lighting")
 	_build_floor()
+	_build_living_floor_surface()
 	_build_ceiling()
 	_build_walls()
 	_build_columns()
-	_build_chair()
 	_build_lighting()
 	Music.stop(2.0)
 
@@ -55,7 +58,6 @@ func _make_materials() -> void:
 	_materials["ceiling"] = _mat(Color(0.92, 0.90, 0.85), 0.98)
 	_materials["frame"] = _mat(Color(0.25, 0.19, 0.15), 0.7)
 	_materials["glass"] = _glass()
-	_materials["fabric"] = _mat(Color(0.32, 0.27, 0.23), 1.0)
 
 
 func _mat(color: Color, roughness: float) -> StandardMaterial3D:
@@ -100,6 +102,35 @@ func _floor_rect(node_name: String, x1: float, x2: float, z1: float, z2: float, 
 	_add_box(_arch, node_name,
 		Vector3((x1 + x2) * 0.5, 0.012, (z1 + z2) * 0.5),
 		Vector3(x2 - x1, 0.024, z2 - z1), _material(key), false)
+
+
+func _build_living_floor_surface() -> void:
+	# 客餐厅木地板：使用 ambientCG 的 WoodFloor051（CC0）。
+	# 旋转 90° 让长板沿进深方向；UV 平铺后单板宽约 0.09m。
+	var oak := StandardMaterial3D.new()
+	oak.albedo_texture = LIVING_FLOOR_ALBEDO
+	oak.albedo_color = Color(1.0, 1.0, 1.0)
+	oak.normal_enabled = true
+	oak.normal_texture = LIVING_FLOOR_NORMAL
+	oak.normal_scale = 0.85
+	oak.roughness_texture = LIVING_FLOOR_ROUGH
+	oak.roughness = 1.0
+	oak.ao_enabled = true
+	oak.ao_texture = LIVING_FLOOR_AO
+	oak.metallic = 0.0
+	oak.uv1_scale = Vector3(2.0, 2.7, 1.0)
+	oak.texture_repeat = true
+	oak.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+
+	var mesh := PlaneMesh.new()
+	mesh.size = Vector2(11.21 - 0.24, OUTER_W - EXT - 3.70)
+	var surface := MeshInstance3D.new()
+	surface.name = "Floor_Living_Oak"
+	surface.mesh = mesh
+	surface.material_override = oak
+	surface.position = Vector3((3.70 + (OUTER_W - EXT)) * 0.5, 0.0245, (0.24 + 11.21) * 0.5)
+	surface.rotation_degrees = Vector3(0.0, 90.0, 0.0)
+	_arch.add_child(surface)
 
 
 func _build_ceiling() -> void:
@@ -310,32 +341,6 @@ func _build_columns() -> void:
 func _add_column(node_name: String, x: float, z: float) -> void:
 	_add_box(_structure, node_name, Vector3(x, WALL_H * 0.5, z),
 		Vector3(0.24, WALL_H, 0.24), _material("structure"), true)
-
-
-# ---------------- 家具占位 ----------------
-
-func _build_chair() -> void:
-	# 普通餐椅尺度：座高 0.45m，座面 0.44m 见方，总高约 0.86m。
-	# 仅用于当前白盒里的比例校验，后续替换为 Blender 细化模型。
-	var chair := Node3D.new()
-	chair.name = "Chair_01"
-	chair.position = Vector3(5.20, 0.0, 6.30)
-	chair.rotation_degrees = Vector3(0.0, 180.0, 0.0)
-	_furniture.add_child(chair)
-
-	var wood := _material("wood")
-	var fabric := _material("fabric")
-	_add_box(chair, "Chair_01_Seat", Vector3(0.0, 0.45, 0.0),
-		Vector3(0.44, 0.04, 0.44), wood, true)
-	_add_box(chair, "Chair_01_Back", Vector3(0.0, 0.68, 0.205),
-		Vector3(0.40, 0.36, 0.035), fabric, true)
-	for sx in [-0.18, 0.18]:
-		_add_box(chair, "Chair_01_BackPost_%s" % ("L" if sx < 0.0 else "R"),
-			Vector3(sx, 0.66, 0.20), Vector3(0.04, 0.42, 0.04), wood, true)
-		for sz in [-0.18, 0.18]:
-			_add_box(chair, "Chair_01_Leg_%s_%s" % [
-				"L" if sx < 0.0 else "R", "F" if sz < 0.0 else "B"
-			], Vector3(sx, 0.215, sz), Vector3(0.04, 0.43, 0.04), wood, true)
 
 
 # ---------------- 灯光 ----------------
