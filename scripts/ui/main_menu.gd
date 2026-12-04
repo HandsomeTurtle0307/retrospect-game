@@ -4,6 +4,7 @@ extends Control
 ## 越安静，进游戏后的变化才越容易被察觉。
 
 const SETTINGS_SCENE := "res://scenes/ui/settings_menu.tscn"
+const GAME_SCENE := "res://scenes/world/room.tscn"
 
 const DIM := Color(0.82, 0.82, 0.80, 1.0)
 const HOVER_TIME := 0.16
@@ -98,7 +99,10 @@ func _set_highlight(button: Button, active: bool) -> void:
 
 
 func _on_start_pressed() -> void:
-	_flash("游戏内容已清理，等待重新开发")
+	if ResourceLoader.exists(GAME_SCENE):
+		SceneTransition.change_scene(GAME_SCENE)
+	else:
+		_flash("这一章还没搭好")
 
 
 func _on_settings_pressed() -> void:

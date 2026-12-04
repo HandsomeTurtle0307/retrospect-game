@@ -46,7 +46,7 @@ var show_gore := true
 var music_volume := 80  # 百分比，0 = 静音
 var sfx_volume := 80    # 界面音效，百分比
 var ambience_volume := 80  # 环境音（雨/车流/人声），百分比
-var fov := 90           # 垂直视场角，玩家进场景时由 Player 读取
+var fov := 80           # 水平 FOV；Player 使用 Camera3D.KEEP_WIDTH 解释这个值
 
 
 func _ready() -> void:
@@ -230,6 +230,9 @@ func _persist(section: String, key: String, value: Variant) -> void:
 	var config := ConfigFile.new()
 	config.load(CONFIG_PATH)  # 不存在时返回错误，忽略即可
 	config.set_value(section, key, value)
+	if key == "fov":
+		# 标记视野已经过一次基线迁移；之后玩家自己改的值会原样保留
+		config.set_value("display", "fov_baseline", 2)
 	config.save(CONFIG_PATH)
 	setting_changed.emit(key, value)
 
@@ -241,7 +244,12 @@ func load_from_disk() -> void:
 	window_mode = config.get_value("display", "window_mode", window_mode)
 	resolution = config.get_value("display", "resolution", resolution)
 	vsync_enabled = config.get_value("display", "vsync", vsync_enabled)
-	fov = config.get_value("display", "fov", fov)
+	var saved_fov := int(config.get_value("display", "fov", fov))
+	var fov_baseline := int(config.get_value("display", "fov_baseline", 0))
+	# 旧版本的 79/90° 垂直视野过广，首次加载迁移到 68°；玩家之后的调节不覆盖
+	if fov_baseline < 2 and saved_fov > 75:
+		saved_fov = 80
+	fov = clampi(saved_fov, 45, 110)
 	quality = config.get_value("graphics", "quality", quality)
 	antialiasing = config.get_value("graphics", "antialiasing", antialiasing)
 	upscaler = config.get_value("graphics", "upscaler", upscaler)

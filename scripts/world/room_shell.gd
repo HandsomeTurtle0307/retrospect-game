@@ -1,0 +1,403 @@
+extends Node3D
+## 户型白盒壳体（米制）。
+## 外轮廓：7.828m × 11.45m，层高 3.0m；地面 Y=0。
+## 墙体、承重柱、地面为基础结构，不缩放；后续可整体导出到 Blender 细化。
+## 门窗只作为洞口/框处理：门洞 2.1m × 0.9m；窗台 0.9m、窗高 1.2m。
+
+const OUTER_W := 7.828
+const OUTER_D := 11.45
+const WALL_H := 3.0
+const EXT := 0.24
+const INT := 0.12
+const DOOR_H := 2.10
+const DOOR_W := 0.90
+const SILL_H := 0.90
+const WINDOW_H := 1.20
+
+var _arch: Node3D
+var _openings: Node3D
+var _structure: Node3D
+var _furniture: Node3D
+var _lights: Node3D
+var _materials: Dictionary = {}
+
+
+func _ready() -> void:
+	_make_materials()
+	_arch = _make_group("Architecture")
+	_openings = _make_group("Openings")
+	_structure = _make_group("Structure")
+	_furniture = _make_group("Furniture")
+	_lights = _make_group("Lighting")
+	_build_floor()
+	_build_ceiling()
+	_build_walls()
+	_build_columns()
+	_build_chair()
+	_build_lighting()
+	Music.stop(2.0)
+
+
+func _make_group(group_name: String) -> Node3D:
+	var node := Node3D.new()
+	node.name = group_name
+	add_child(node)
+	return node
+
+
+func _make_materials() -> void:
+	_materials["wall"] = _mat(Color(0.88, 0.85, 0.78), 0.95)
+	_materials["structure"] = _mat(Color(0.62, 0.59, 0.53), 0.92)
+	_materials["wood"] = _mat(Color(0.55, 0.43, 0.31), 0.88)
+	_materials["wood_light"] = _mat(Color(0.66, 0.56, 0.44), 0.9)
+	_materials["tile"] = _mat(Color(0.72, 0.71, 0.66), 0.82)
+	_materials["hall"] = _mat(Color(0.62, 0.60, 0.54), 0.9)
+	_materials["ceiling"] = _mat(Color(0.92, 0.90, 0.85), 0.98)
+	_materials["frame"] = _mat(Color(0.25, 0.19, 0.15), 0.7)
+	_materials["glass"] = _glass()
+	_materials["fabric"] = _mat(Color(0.32, 0.27, 0.23), 1.0)
+
+
+func _mat(color: Color, roughness: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.roughness = roughness
+	return m
+
+
+func _glass() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.55, 0.72, 0.82, 0.28)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.roughness = 0.08
+	m.metallic = 0.15
+	return m
+
+
+func _material(key: String) -> Material:
+	return _materials[key] as Material
+
+
+# ---------------- 地面 / 天花 ----------------
+
+func _build_floor() -> void:
+	# L 形楼板：北侧左侧退台 600mm
+	_add_box(_arch, "Floor_Base_Upper",
+		Vector3((0.60 + OUTER_W) * 0.5, -0.06, 3.72 * 0.5),
+		Vector3(OUTER_W - 0.60, 0.12, 3.72), _material("tile"), true)
+	_add_box(_arch, "Floor_Base_Lower",
+		Vector3(OUTER_W * 0.5, -0.06, (3.72 + OUTER_D) * 0.5),
+		Vector3(OUTER_W, 0.12, OUTER_D - 3.72), _material("tile"), true)
+
+	_floor_rect("Floor_Bedroom2", 0.84, 3.34, 0.24, 3.60, "wood")
+	_floor_rect("Floor_Bathroom", 0.24, 2.10, 3.72, 5.94, "tile")
+	_floor_rect("Floor_Hall", 2.22, 3.70, 3.72, 6.06, "hall")
+	_floor_rect("Floor_Master", 0.24, 3.46, 6.06, 10.85, "wood")
+	_floor_rect("Floor_Living", 3.70, OUTER_W - EXT, 0.24, 11.21, "wood_light")
+
+
+func _floor_rect(node_name: String, x1: float, x2: float, z1: float, z2: float, key: String) -> void:
+	_add_box(_arch, node_name,
+		Vector3((x1 + x2) * 0.5, 0.012, (z1 + z2) * 0.5),
+		Vector3(x2 - x1, 0.024, z2 - z1), _material(key), false)
+
+
+func _build_ceiling() -> void:
+	_add_box(_arch, "Ceiling_Upper",
+		Vector3((0.60 + OUTER_W) * 0.5, WALL_H + 0.05, 3.72 * 0.5),
+		Vector3(OUTER_W - 0.60, 0.10, 3.72), _material("ceiling"), false)
+	_add_box(_arch, "Ceiling_Lower",
+		Vector3(OUTER_W * 0.5, WALL_H + 0.05, (3.72 + OUTER_D) * 0.5),
+		Vector3(OUTER_W, 0.10, OUTER_D - 3.72), _material("ceiling"), false)
+
+
+# ---------------- 墙体 ----------------
+
+func _build_walls() -> void:
+	# 外墙
+	_wall_h(EXT * 0.5, 0.60, OUTER_W, EXT, [
+		_window(1.30, 2.80),
+		_window(4.30, 5.50),
+		_window(5.90, 6.90),
+	], "Wall_North")
+
+	_wall_h(OUTER_D - EXT * 0.5, 0.0, OUTER_W, EXT, [
+		_window(0.80, 2.80),
+		_window(4.50, 6.90),
+	], "Wall_South")
+
+	_wall_v(OUTER_W - EXT * 0.5, 0.0, OUTER_D, EXT, [
+		_door(5.40, 6.30),
+	], "Wall_East")
+
+	# 西侧 600 退台
+	_wall_v(0.60 + EXT * 0.5, 0.0, 3.72, EXT, [], "Wall_West_Upper")
+	_wall_v(EXT * 0.5, 3.72, OUTER_D, EXT, [], "Wall_West_Lower")
+	_wall_h(3.66, 0.0, 0.84, INT, [], "Wall_West_Step_Return")
+
+	# 次卧南墙（门洞 0.9m）
+	_wall_h(3.66, 0.84, 3.70, INT, [
+		_door(2.58, 3.48),
+	], "Wall_Bedroom2_South")
+
+	# 次卧与客餐厅之间的墙
+	_wall_v(3.40, 0.24, 3.72, INT, [], "Wall_Bedroom2_East")
+
+	# 卫生间东墙（门洞 0.9m）
+	_wall_v(2.16, 3.72, 5.94, INT, [
+		_door(4.30, 5.20),
+	], "Wall_Bathroom_East")
+
+	# 卫生间南墙 / 主卧北墙
+	_wall_h(6.00, 0.24, 3.70, INT, [], "Wall_Bathroom_South")
+
+	# 主卧东墙（门洞 0.9m）
+	_wall_v(3.58, 6.06, 10.85, 0.24, [
+		_door(6.45, 7.35),
+	], "Wall_Master_East")
+
+	# 主卧南墙（窗）
+	_wall_h(10.91, 0.0, 3.70, EXT, [
+		_window(0.80, 2.80),
+	], "Wall_Master_South")
+
+	# 主卧南侧与客餐厅南侧之间的短墙收口
+	_wall_v(3.58, 10.85, 11.21, 0.24, [], "Wall_Master_Living_Return")
+
+	# 窗框 / 玻璃
+	_add_window_h(EXT * 0.5, 1.30, 2.80, "Window_North_Bedroom2")
+	_add_window_h(EXT * 0.5, 4.30, 5.50, "Window_North_Living_A")
+	_add_window_h(EXT * 0.5, 5.90, 6.90, "Window_North_Living_B")
+	_add_window_h(OUTER_D - EXT * 0.5, 0.80, 2.80, "Window_South_Master")
+	_add_window_h(OUTER_D - EXT * 0.5, 4.50, 6.90, "Window_South_Living")
+	_add_window_h(10.91, 0.80, 2.80, "Window_South_Master_Bay")
+
+	# 门框
+	_add_door_frame_h(3.66, 2.58, 3.48, "DoorFrame_Bedroom2")
+	_add_door_frame_v(2.16, 4.30, 5.20, "DoorFrame_Bathroom")
+	_add_door_frame_v(3.58, 6.45, 7.35, "DoorFrame_Master")
+	_add_door_frame_v(OUTER_W - EXT * 0.5, 5.40, 6.30, "DoorFrame_Entry")
+
+
+func _window(start: float, end: float) -> Dictionary:
+	return {"start": start, "end": end, "bottom": SILL_H, "top": SILL_H + WINDOW_H}
+
+
+func _door(start: float, end: float) -> Dictionary:
+	return {"start": start, "end": end, "bottom": 0.0, "top": DOOR_H}
+
+
+func _wall_h(z: float, x1: float, x2: float, thickness: float, openings: Array, label: String) -> void:
+	var sorted := openings.duplicate()
+	sorted.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["start"]) < float(b["start"]))
+	var cursor := x1
+	var index := 1
+	for op: Dictionary in sorted:
+		var a := float(op["start"])
+		var b := float(op["end"])
+		var bottom := float(op.get("bottom", 0.0))
+		var top := float(op.get("top", DOOR_H))
+		if a > cursor:
+			_add_wall_box("%s_%02d" % [label, index], (cursor + a) * 0.5, z, a - cursor, thickness, 0.0, WALL_H)
+			index += 1
+		if bottom > 0.0:
+			_add_wall_box("%s_Sill_%02d" % [label, index], (a + b) * 0.5, z, b - a, thickness, 0.0, bottom)
+			index += 1
+		if top < WALL_H:
+			_add_wall_box("%s_Lintel_%02d" % [label, index], (a + b) * 0.5, z, b - a, thickness, top, WALL_H)
+			index += 1
+		cursor = b
+	if cursor < x2:
+		_add_wall_box("%s_%02d" % [label, index], (cursor + x2) * 0.5, z, x2 - cursor, thickness, 0.0, WALL_H)
+
+
+func _wall_v(x: float, z1: float, z2: float, thickness: float, openings: Array, label: String) -> void:
+	var sorted := openings.duplicate()
+	sorted.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["start"]) < float(b["start"]))
+	var cursor := z1
+	var index := 1
+	for op: Dictionary in sorted:
+		var a := float(op["start"])
+		var b := float(op["end"])
+		var bottom := float(op.get("bottom", 0.0))
+		var top := float(op.get("top", DOOR_H))
+		if a > cursor:
+			_add_wall_box_z("%s_%02d" % [label, index], x, (cursor + a) * 0.5, thickness, a - cursor, 0.0, WALL_H)
+			index += 1
+		if bottom > 0.0:
+			_add_wall_box_z("%s_Sill_%02d" % [label, index], x, (a + b) * 0.5, thickness, b - a, 0.0, bottom)
+			index += 1
+		if top < WALL_H:
+			_add_wall_box_z("%s_Lintel_%02d" % [label, index], x, (a + b) * 0.5, thickness, b - a, top, WALL_H)
+			index += 1
+		cursor = b
+	if cursor < z2:
+		_add_wall_box_z("%s_%02d" % [label, index], x, (cursor + z2) * 0.5, thickness, z2 - cursor, 0.0, WALL_H)
+
+
+func _add_wall_box(node_name: String, x: float, z: float, length: float, thickness: float, y0: float, y1: float) -> void:
+	if length <= 0.001 or y1 <= y0:
+		return
+	_add_box(_arch, node_name, Vector3(x, (y0 + y1) * 0.5, z),
+		Vector3(length, y1 - y0, thickness), _material("wall"), true)
+
+
+func _add_wall_box_z(node_name: String, x: float, z: float, thickness: float, length: float, y0: float, y1: float) -> void:
+	if length <= 0.001 or y1 <= y0:
+		return
+	_add_box(_arch, node_name, Vector3(x, (y0 + y1) * 0.5, z),
+		Vector3(thickness, y1 - y0, length), _material("wall"), true)
+
+
+# ---------------- 门窗构件 ----------------
+
+func _add_window_h(z: float, x1: float, x2: float, label: String) -> void:
+	var w := x2 - x1
+	var h := WINDOW_H
+	var cy := SILL_H + h * 0.5
+	var cx := (x1 + x2) * 0.5
+	_add_box(_openings, label + "_Glass", Vector3(cx, cy, z),
+		Vector3(w, h, 0.025), _material("glass"), false)
+
+	# 窗框只做薄边，贴着墙体，不抢比例
+	var f := _material("frame")
+	_add_box(_openings, label + "_Frame_Top", Vector3(cx, SILL_H + h - 0.03, z),
+		Vector3(w + 0.08, 0.06, 0.08), f, false)
+	_add_box(_openings, label + "_Frame_Bottom", Vector3(cx, SILL_H + 0.03, z),
+		Vector3(w + 0.08, 0.06, 0.08), f, false)
+	_add_box(_openings, label + "_Frame_Left", Vector3(x1 + 0.03, cy, z),
+		Vector3(0.06, h, 0.08), f, false)
+	_add_box(_openings, label + "_Frame_Right", Vector3(x2 - 0.03, cy, z),
+		Vector3(0.06, h, 0.08), f, false)
+	_add_box(_openings, label + "_Frame_Center", Vector3(cx, cy, z),
+		Vector3(0.05, h, 0.08), f, false)
+
+
+func _add_door_frame_h(z: float, x1: float, x2: float, label: String) -> void:
+	var f := _material("frame")
+	_add_box(_openings, label + "_Frame_Left", Vector3(x1 + 0.04, DOOR_H * 0.5, z),
+		Vector3(0.08, DOOR_H, 0.07), f, false)
+	_add_box(_openings, label + "_Frame_Right", Vector3(x2 - 0.04, DOOR_H * 0.5, z),
+		Vector3(0.08, DOOR_H, 0.07), f, false)
+	_add_box(_openings, label + "_Frame_Top", Vector3((x1 + x2) * 0.5, DOOR_H - 0.04, z),
+		Vector3(x2 - x1, 0.08, 0.07), f, false)
+
+
+func _add_door_frame_v(x: float, z1: float, z2: float, label: String) -> void:
+	var f := _material("frame")
+	_add_box(_openings, label + "_Frame_Left", Vector3(x, DOOR_H * 0.5, z1 + 0.04),
+		Vector3(0.07, DOOR_H, 0.08), f, false)
+	_add_box(_openings, label + "_Frame_Right", Vector3(x, DOOR_H * 0.5, z2 - 0.04),
+		Vector3(0.07, DOOR_H, 0.08), f, false)
+	_add_box(_openings, label + "_Frame_Top", Vector3(x, DOOR_H - 0.04, (z1 + z2) * 0.5),
+		Vector3(0.07, 0.08, z2 - z1), f, false)
+
+
+# ---------------- 承重柱 ----------------
+
+func _build_columns() -> void:
+	# 平面图黑色块对应的结构柱，统一 240mm 见方；只做结构占位，不做装饰
+	_add_column("Column_NW", 0.72, 0.12)
+	_add_column("Column_N_Center", 3.58, 0.12)
+	_add_column("Column_NE", OUTER_W - 0.12, 0.12)
+	_add_column("Column_W_Step", 0.12, 3.66)
+	_add_column("Column_SW", 0.12, OUTER_D - 0.12)
+	_add_column("Column_S_Center", 3.58, OUTER_D - 0.12)
+	_add_column("Column_SE", OUTER_W - 0.12, OUTER_D - 0.12)
+	_add_column("Column_Center_South", 3.58, 6.00)
+
+
+func _add_column(node_name: String, x: float, z: float) -> void:
+	_add_box(_structure, node_name, Vector3(x, WALL_H * 0.5, z),
+		Vector3(0.24, WALL_H, 0.24), _material("structure"), true)
+
+
+# ---------------- 家具占位 ----------------
+
+func _build_chair() -> void:
+	# 普通餐椅尺度：座高 0.45m，座面 0.44m 见方，总高约 0.86m。
+	# 仅用于当前白盒里的比例校验，后续替换为 Blender 细化模型。
+	var chair := Node3D.new()
+	chair.name = "Chair_01"
+	chair.position = Vector3(5.20, 0.0, 6.30)
+	chair.rotation_degrees = Vector3(0.0, 180.0, 0.0)
+	_furniture.add_child(chair)
+
+	var wood := _material("wood")
+	var fabric := _material("fabric")
+	_add_box(chair, "Chair_01_Seat", Vector3(0.0, 0.45, 0.0),
+		Vector3(0.44, 0.04, 0.44), wood, true)
+	_add_box(chair, "Chair_01_Back", Vector3(0.0, 0.68, 0.205),
+		Vector3(0.40, 0.36, 0.035), fabric, true)
+	for sx in [-0.18, 0.18]:
+		_add_box(chair, "Chair_01_BackPost_%s" % ("L" if sx < 0.0 else "R"),
+			Vector3(sx, 0.66, 0.20), Vector3(0.04, 0.42, 0.04), wood, true)
+		for sz in [-0.18, 0.18]:
+			_add_box(chair, "Chair_01_Leg_%s_%s" % [
+				"L" if sx < 0.0 else "R", "F" if sz < 0.0 else "B"
+			], Vector3(sx, 0.215, sz), Vector3(0.04, 0.43, 0.04), wood, true)
+
+
+# ---------------- 灯光 ----------------
+
+func _build_lighting() -> void:
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.56, 0.66, 0.76)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.72, 0.75, 0.8)
+	env.ambient_light_energy = 0.55
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	var world_env := WorldEnvironment.new()
+	world_env.environment = env
+	_lights.add_child(world_env)
+
+	var sun := DirectionalLight3D.new()
+	sun.name = "Sun"
+	sun.rotation_degrees = Vector3(-52.0, -35.0, 0.0)
+	sun.light_energy = 1.15
+	sun.shadow_enabled = true
+	_lights.add_child(sun)
+
+	_add_omni("Light_Living_North", Vector3(5.55, 2.45, 2.8), 0.5)
+	_add_omni("Light_Living_South", Vector3(5.55, 2.45, 8.6), 0.5)
+	_add_omni("Light_Bedroom2", Vector3(2.05, 2.45, 1.9), 0.42)
+	_add_omni("Light_Master", Vector3(1.85, 2.45, 8.4), 0.42)
+	_add_omni("Light_Bathroom", Vector3(1.15, 2.45, 4.8), 0.28)
+
+
+func _add_omni(node_name: String, pos: Vector3, energy: float) -> void:
+	var light := OmniLight3D.new()
+	light.name = node_name
+	light.position = pos
+	light.light_energy = energy
+	light.light_color = Color(1.0, 0.88, 0.72)
+	light.omni_range = 5.0
+	_lights.add_child(light)
+
+
+# ---------------- 通用几何 ----------------
+
+func _add_box(parent: Node3D, node_name: String, center: Vector3, size: Vector3, material: Material, solid: bool) -> MeshInstance3D:
+	var mesh_instance := MeshInstance3D.new()
+	mesh_instance.name = node_name
+	var box := BoxMesh.new()
+	box.size = size
+	mesh_instance.mesh = box
+	mesh_instance.material_override = material
+	mesh_instance.position = center
+	parent.add_child(mesh_instance)
+
+	if solid:
+		var body := StaticBody3D.new()
+		body.name = node_name + "_Collision"
+		body.collision_layer = 1
+		body.collision_mask = 0
+		body.position = center
+		var shape := CollisionShape3D.new()
+		var box_shape := BoxShape3D.new()
+		box_shape.size = size
+		shape.shape = box_shape
+		body.add_child(shape)
+		parent.add_child(body)
+	return mesh_instance
