@@ -307,6 +307,80 @@ text = "若你认为其中内容侵犯了你的权益，请在 GitHub Issues 中
 horizontal_alignment = 1
 autowrap_mode = 3
 
+[node name="S4" type="MarginContainer" parent="Screens"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Stack" type="VBoxContainer" parent="Screens/S4"]
+custom_minimum_size = Vector2(900, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="Label" type="Label" parent="Screens/S4/Stack"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.56, 0.52, 0.455, 1)
+theme_override_font_sizes/font_size = 13
+text = "H E A L T H   N O T I C E"
+horizontal_alignment = 1
+
+[node name="Title" type="Label" parent="Screens/S4/Stack"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.925, 0.905, 0.862, 1)
+theme_override_fonts/font = ExtResource("6_bold")
+theme_override_font_sizes/font_size = 44
+text = "医疗声明"
+horizontal_alignment = 1
+
+[node name="BodyA" type="Label" parent="Screens/S4/Stack"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.742, 0.7, 1)
+theme_override_constants/line_spacing = 10
+theme_override_font_sizes/font_size = 20
+text = "本游戏为虚构叙事作品，内容仅用于娱乐，不构成任何医疗诊断、治疗建议或专业意见。"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="BodyB" type="Label" parent="Screens/S4/Stack"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.702, 0.662, 1)
+theme_override_constants/line_spacing = 10
+theme_override_font_sizes/font_size = 20
+text = "游戏中的医疗、心理相关内容不能替代医生、精神科医生或心理咨询师的意见，请勿据此进行自我诊断、自行用药或延误就医。"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="BodyC" type="Label" parent="Screens/S4/Stack"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.702, 0.662, 1)
+theme_override_constants/line_spacing = 10
+theme_override_font_sizes/font_size = 20
+text = "如果你在游玩过程中感到身体或心理不适，请立即停止游戏，并及时寻求专业医疗帮助；紧急情况请联系当地急救服务。"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Divider" type="ColorRect" parent="Screens/S4/Stack"]
+custom_minimum_size = Vector2(620, 1)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+color = Color(0.62, 0.58, 0.5, 0.16)
+
+[node name="Foot" type="Label" parent="Screens/S4/Stack"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.58, 0.562, 0.53, 1)
+theme_override_constants/line_spacing = 8
+theme_override_font_sizes/font_size = 16
+text = "请照顾好自己。你的感受和健康，比任何故事都重要。"
+horizontal_alignment = 1
+
 [node name="Progress" type="HBoxContainer" parent="." unique_id=890659211]
 layout_mode = 1
 anchors_preset = 7
@@ -314,13 +388,13 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -66.0
+offset_left = -117.0
 offset_top = -64.0
-offset_right = 66.0
+offset_right = 117.0
 offset_bottom = -61.0
 grow_horizontal = 2
 grow_vertical = 0
-theme_override_constants/separation = 9
+theme_override_constants/separation = 8
 
 [node name="Dash0" type="ColorRect" parent="Progress" unique_id=1648658010]
 custom_minimum_size = Vector2(38, 3)
@@ -338,6 +412,11 @@ layout_mode = 2
 color = Color(0.9, 0.88, 0.84, 0.2)
 
 [node name="Dash3" type="ColorRect" parent="Progress" unique_id=1076023371]
+custom_minimum_size = Vector2(38, 3)
+layout_mode = 2
+color = Color(0.9, 0.88, 0.84, 0.2)
+
+[node name="Dash4" type="ColorRect" parent="Progress"]
 custom_minimum_size = Vector2(38, 3)
 layout_mode = 2
 color = Color(0.9, 0.88, 0.84, 0.2)

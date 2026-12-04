@@ -9,6 +9,7 @@ const BUILD_W := UNIT_W * 2.0 + STAIR_W
 const FLOOR_H := 3.0
 const GROUND_Y := -12.0
 const USER_LEVEL := 4
+const COPY_FLOOR_LIFT := 0.12
 
 var _copies: Node3D
 var _collision: StaticBody3D
@@ -56,6 +57,9 @@ func _make_unit(node_name: String, origin: Vector3, mirrored: bool) -> void:
 			if child.name.begins_with("Floor_Base") or child.name.begins_with("Ceiling"):
 				continue
 			var copy: Node = child.duplicate()
+			if copy is MeshInstance3D and child.name.begins_with("Floor_"):
+				# 当前楼层的天花板比 3.0m 楼面厚，复制层地板抬起 12cm，避免和下层天花板共面闪烁。
+				copy.position.y += COPY_FLOOR_LIFT
 			unit.add_child(copy)
 
 	_add_closed_door(unit, origin, mirrored)
@@ -69,7 +73,7 @@ func _make_unit(node_name: String, origin: Vector3, mirrored: bool) -> void:
 	var cx := UNIT_W * 0.5
 	if mirrored:
 		cx = BUILD_W - UNIT_W * 0.5
-	collider.position = Vector3(cx, origin.y - 0.06, DEPTH * 0.5)
+	collider.position = Vector3(cx, origin.y + COPY_FLOOR_LIFT - 0.06, DEPTH * 0.5)
 	_collision.add_child(collider)
 
 

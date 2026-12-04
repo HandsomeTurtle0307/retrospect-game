@@ -158,7 +158,7 @@ func _add_prompt(body: AnimatableBody3D, size: Vector3, offset: Vector3, axis: S
 
 	var sprite := Sprite3D.new()
 	sprite.texture = INTERACT_CIRCLE
-	sprite.pixel_size = 0.0018
+	sprite.pixel_size = 0.0009
 	sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	sprite.no_depth_test = true
 	sprite.render_priority = 0
@@ -169,7 +169,7 @@ func _add_prompt(body: AnimatableBody3D, size: Vector3, offset: Vector3, axis: S
 	key.text = _key_label
 	key.font = KEY_FONT
 	key.font_size = 64
-	key.pixel_size = 0.00165
+	key.pixel_size = 0.0008
 	key.modulate = Color(0.0, 0.0, 0.0, 1.0)
 	key.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	key.no_depth_test = true

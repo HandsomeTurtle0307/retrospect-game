@@ -11,7 +11,7 @@ const MAIN_MENU := "res://scenes/ui/main_menu.tscn"
 const FADE_IN := 0.55
 const FADE_OUT := 0.42
 const RISE := 10.0
-const HOLDS := [3.8, 4.8, 8.5, 8.2]  # 光敏警告与内容提示文字长，停留给足阅读时间
+const HOLDS := [3.8, 4.8, 8.5, 8.2, 9.5]  # 光敏警告、内容提示、医疗声明文字长，停留给足阅读时间
 
 # 第二屏的版式常量（设计分辨率 1600×900）
 const LOGO_SIZE := Vector2(340, 138)
@@ -22,7 +22,7 @@ const SLIDE := 178.0     # 竖线第一段向右滑动的距离
 const REPO_WIDTH := 200.0
 
 @onready var screens: Control = $Screens
-@onready var dash_nodes: Array[Node] = [$Progress/Dash0, $Progress/Dash1, $Progress/Dash2, $Progress/Dash3]
+@onready var dash_nodes: Array[Node] = [$Progress/Dash0, $Progress/Dash1, $Progress/Dash2, $Progress/Dash3, $Progress/Dash4]
 @onready var hint: Label = $Hint
 
 @onready var s1: Control = $Screens/S1

@@ -376,8 +376,9 @@ func _build_columns() -> void:
 
 
 func _add_column(node_name: String, x: float, z: float) -> void:
+	# 立柱略小于墙厚，避免与墙面共面产生 z-fighting。
 	_add_box(_structure, node_name, Vector3(x, WALL_H * 0.5, z),
-		Vector3(0.24, WALL_H, 0.24), _material("structure"), true)
+		Vector3(0.22, WALL_H, 0.22), _material("structure"), true)
 
 
 # ---------------- 灯光 ----------------
