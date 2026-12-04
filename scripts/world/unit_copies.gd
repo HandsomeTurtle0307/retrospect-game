@@ -83,19 +83,19 @@ func _add_closed_door(unit: Node3D, origin: Vector3, mirrored: bool) -> void:
 	var leaf := MeshInstance3D.new()
 	leaf.name = "EntryDoor_Closed"
 	var mesh := BoxMesh.new()
-	mesh.size = Vector3(0.055, 2.04, 0.85)
+	mesh.size = Vector3(0.055, 1.94, 0.85)
 	leaf.mesh = mesh
 	leaf.material_override = _door_material
-	leaf.position = Vector3(UNIT_W - 0.12, 1.03, 5.85)
+	leaf.position = Vector3(UNIT_W - 0.12, 1.13, 5.85)
 	unit.add_child(leaf)
 
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(0.08, 2.04, 0.86)
+	shape.size = Vector3(0.08, 1.94, 0.86)
 	var collider := CollisionShape3D.new()
 	collider.name = unit.name + "_DoorCollision"
 	collider.shape = shape
 	var x := UNIT_W - 0.12
 	if mirrored:
 		x = BUILD_W - (UNIT_W - 0.12)
-	collider.position = Vector3(x, origin.y + 1.03, 5.85)
+	collider.position = Vector3(x, origin.y + 1.13, 5.85)
 	_collision.add_child(collider)

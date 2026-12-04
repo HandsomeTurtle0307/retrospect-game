@@ -24,7 +24,7 @@ const WALL_NORMAL := preload("res://assets/textures/pbr/PaintedPlaster004/normal
 const WALL_ROUGH := preload("res://assets/textures/pbr/PaintedPlaster004/roughness.png")
 const WALL_AO := preload("res://assets/textures/pbr/PaintedPlaster004/ao.png")
 
-const SKY_HDR := preload("res://assets/hdri/kloofendal_overcast_puresky_2k.hdr")
+const DUSK_HDR := preload("res://assets/hdri/dusk_retrospect_2k.hdr")
 
 var _arch: Node3D
 var _openings: Node3D
@@ -343,20 +343,21 @@ func _add_window_h(z: float, x1: float, x2: float, label: String) -> void:
 
 func _add_door_frame_h(z: float, x1: float, x2: float, label: String) -> void:
 	var f := _material("frame")
-	_add_box(_openings, label + "_Frame_Left", Vector3(x1 + 0.04, DOOR_H * 0.5, z),
-		Vector3(0.08, DOOR_H, 0.07), f, false)
-	_add_box(_openings, label + "_Frame_Right", Vector3(x2 - 0.04, DOOR_H * 0.5, z),
-		Vector3(0.08, DOOR_H, 0.07), f, false)
+	# 边框略微压进墙体与地面，避免与墙面/楼板共面闪烁。
+	_add_box(_openings, label + "_Frame_Left", Vector3(x1 + 0.035, DOOR_H * 0.5 + 0.015, z),
+		Vector3(0.08, DOOR_H - 0.03, 0.07), f, false)
+	_add_box(_openings, label + "_Frame_Right", Vector3(x2 - 0.035, DOOR_H * 0.5 + 0.015, z),
+		Vector3(0.08, DOOR_H - 0.03, 0.07), f, false)
 	_add_box(_openings, label + "_Frame_Top", Vector3((x1 + x2) * 0.5, DOOR_H - 0.04, z),
 		Vector3(x2 - x1, 0.08, 0.07), f, false)
 
 
 func _add_door_frame_v(x: float, z1: float, z2: float, label: String) -> void:
 	var f := _material("frame")
-	_add_box(_openings, label + "_Frame_Left", Vector3(x, DOOR_H * 0.5, z1 + 0.04),
-		Vector3(0.07, DOOR_H, 0.08), f, false)
-	_add_box(_openings, label + "_Frame_Right", Vector3(x, DOOR_H * 0.5, z2 - 0.04),
-		Vector3(0.07, DOOR_H, 0.08), f, false)
+	_add_box(_openings, label + "_Frame_Left", Vector3(x, DOOR_H * 0.5 + 0.015, z1 + 0.035),
+		Vector3(0.07, DOOR_H - 0.03, 0.08), f, false)
+	_add_box(_openings, label + "_Frame_Right", Vector3(x, DOOR_H * 0.5 + 0.015, z2 - 0.035),
+		Vector3(0.07, DOOR_H - 0.03, 0.08), f, false)
 	_add_box(_openings, label + "_Frame_Top", Vector3(x, DOOR_H - 0.04, (z1 + z2) * 0.5),
 		Vector3(0.07, 0.08, z2 - z1), f, false)
 
@@ -387,39 +388,51 @@ func _build_lighting() -> void:
 	_env = Environment.new()
 	var env := _env
 
-	# 柔和阴天纯天空 HDRI：只作为环境补光与窗外可见天空，不抢室内主光。
+	# 固定黄昏：程序化天空同时负责背景、环境光和反射，不再使用室内补光。
 	var sky_mat := PanoramaSkyMaterial.new()
-	sky_mat.panorama = SKY_HDR
-	sky_mat.energy_multiplier = 0.50
+	sky_mat.panorama = DUSK_HDR
+	sky_mat.energy_multiplier = 0.65
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
-	sky.radiance_size = Sky.RADIANCE_SIZE_256
+	sky.radiance_size = Sky.RADIANCE_SIZE_1024
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
-	env.sky_rotation = Vector3(0.0, deg_to_rad(28.0), 0.0)
-	env.background_energy_multiplier = 0.62
+	env.sky_rotation = Vector3.ZERO
+	env.background_energy_multiplier = 0.70
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_sky_contribution = 1.0
-	env.ambient_light_color = Color(0.74, 0.76, 0.78)
-	env.ambient_light_energy = 0.22
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 0.82
+	env.ambient_light_sky_contribution = 0.55
+	env.ambient_light_color = Color(0.48, 0.54, 0.62)
+	env.ambient_light_energy = 1.10
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	env.tonemap_exposure = 1.05
+	# 轻空气透视：远处楼体偏淡蓝灰、对比度变低，近处保持清晰。
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.47, 0.52, 0.60)
+	env.fog_light_energy = 0.55
+	env.fog_density = 0.008
+	env.fog_aerial_perspective = 0.15
+	env.fog_sun_scatter = 0.18
+	env.fog_sky_affect = 0.0
+	env.glow_enabled = true
+	env.glow_intensity = 0.22
+	env.glow_strength = 0.90
+	env.glow_bloom = 0.02
+	env.glow_hdr_threshold = 1.0
+
 	var world_env := WorldEnvironment.new()
 	world_env.environment = env
 	_lights.add_child(world_env)
 
+	# 低角度夕阳从南侧窗进入；阴影方向与天空中的太阳位置一致。
+	var sun_dir := Vector3(-0.24, 0.14, 0.962).normalized()
 	_sun = DirectionalLight3D.new()
 	_sun.name = "Sun"
-	_sun.rotation_degrees = Vector3(-52.0, -35.0, 0.0)
-	_sun.light_energy = 1.15
+	_sun.light_color = Color(1.0, 0.80, 0.62)
+	_sun.light_energy = 4.80
 	_sun.shadow_enabled = true
 	_lights.add_child(_sun)
-
-	_add_omni("Light_Living_North", Vector3(5.55, 2.45, 2.8), 0.5)
-	_add_omni("Light_Living_South", Vector3(5.55, 2.45, 8.6), 0.5)
-	_add_omni("Light_Bedroom2", Vector3(2.05, 2.45, 1.9), 0.42)
-	_add_omni("Light_Master", Vector3(1.85, 2.45, 8.4), 0.42)
-	_add_omni("Light_Bathroom", Vector3(1.15, 2.45, 4.8), 0.28)
+	_sun.look_at(-sun_dir, Vector3.UP)
 
 
 func _apply_shadow_settings() -> void:

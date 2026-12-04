@@ -59,14 +59,17 @@ func _make_materials() -> void:
 func _make_doors() -> void:
 	# 水平门洞：卧室门，铰链在左侧，向卧室内开。
 	_add_door("Door_Bedroom2", Vector3(2.58, 0.0, 3.66),
-		Vector3(0.84, 2.04, 0.045), Vector3(0.42, 1.02, 0.0), -90.0, "x")
+		Vector3(0.84, 2.01, 0.045), Vector3(0.42, 1.035, 0.0), -90.0, "x")
 	# 垂直门洞：卫生间、主卧、入户门，向房间/门厅内开。
 	_add_door("Door_Bathroom", Vector3(2.16, 0.0, 4.30),
-		Vector3(0.045, 2.04, 0.84), Vector3(0.0, 1.02, 0.42), 90.0, "z")
+		Vector3(0.045, 2.01, 0.84), Vector3(0.0, 1.035, 0.42), 90.0, "z")
 	_add_door("Door_Master", Vector3(3.58, 0.0, 6.45),
-		Vector3(0.045, 2.04, 0.84), Vector3(0.0, 1.02, 0.42), 90.0, "z")
+		Vector3(0.045, 2.01, 0.84), Vector3(0.0, 1.035, 0.42), 90.0, "z")
 	_add_door("Door_Entry", Vector3(7.708, 0.0, 5.40),
-		Vector3(0.045, 2.04, 0.84), Vector3(0.0, 1.02, 0.42), 90.0, "z")
+		Vector3(0.045, 2.01, 0.84), Vector3(0.0, 1.035, 0.42), 90.0, "z")
+	# 底层单元入口门，位于楼梯间北侧门洞。
+	_add_door("Door_UnitEntrance", Vector3(8.628, -12.0, -0.13),
+		Vector3(0.98, 2.08, 0.06), Vector3(0.49, 1.10, 0.0), 90.0, "x")
 
 
 func _add_door(node_name: String, hinge: Vector3, size: Vector3, offset: Vector3,

@@ -20,6 +20,9 @@ const TILE_ROUGH := preload("res://assets/textures/pbr/Tiles141/rough.jpg")
 const METAL_ALBEDO := preload("res://assets/textures/pbr/Metal049A/albedo.jpg")
 const METAL_NORMAL := preload("res://assets/textures/pbr/Metal049A/normal.jpg")
 const METAL_ROUGH := preload("res://assets/textures/pbr/Metal049A/rough.jpg")
+const WOOD_ALBEDO := preload("res://assets/textures/pbr/Wood098/albedo.jpg")
+const WOOD_NORMAL := preload("res://assets/textures/pbr/Wood098/normal.jpg")
+const WOOD_ROUGH := preload("res://assets/textures/pbr/Wood098/rough.jpg")
 const STAIR_GLASS_ALBEDO := preload("res://assets/textures/stair/glass_dust_albedo.png")
 const STAIR_GLASS_NORMAL := preload("res://assets/textures/stair/glass_dust_normal.png")
 const STAIR_GLASS_ROUGH := preload("res://assets/textures/stair/glass_dust_roughness.png")
@@ -37,6 +40,7 @@ var _glass: StandardMaterial3D
 var _ac: StandardMaterial3D
 var _stair_frame: StandardMaterial3D
 var _stair_glass: StandardMaterial3D
+var _rail_wood: StandardMaterial3D
 var _stain: StandardMaterial3D
 
 
@@ -78,6 +82,9 @@ func _make_materials() -> void:
 	_stair_frame = _pbr_material(METAL_ALBEDO, METAL_NORMAL, METAL_ROUGH,
 		Color(0.30, 0.32, 0.31), 0.25, 0.62, true, 0.55)
 	_stair_frame.metallic = 0.42
+	_rail_wood = _pbr_material(WOOD_ALBEDO, WOOD_NORMAL, WOOD_ROUGH,
+		Color(0.55, 0.40, 0.27), 0.32, 0.78, true, 1.10)
+	_rail_wood.metallic = 0.0
 	_stair_glass = StandardMaterial3D.new()
 	_stair_glass.albedo_texture = STAIR_GLASS_ALBEDO
 	_stair_glass.albedo_color = Color(1.0, 1.0, 1.0, 1.0)
@@ -296,6 +303,9 @@ func _build_stair_facade_v2(y: float, floor_index: int) -> void:
 	var cx := (x1 + x2) * 0.5
 
 	for face in [-1.0, 1.0]:
+		# 底层北立面改为单元门入口，不再保留底层公共窗。
+		if floor_index == 0 and face < 0.0:
+			continue
 		var z: float = -0.06 if face < 0.0 else DEPTH + 0.06
 		_add_box("StairWin_Bottom_%d_%d" % [floor_index, int(face)],
 			Vector3(UNIT_W + STAIR_W * 0.5, y + sill * 0.5, z),
@@ -354,12 +364,37 @@ func _build_stair_facade_v2(y: float, floor_index: int) -> void:
 				Vector3(0.055, 0.34, 0.012), _stain, false)
 
 	if floor_index == 0:
-		_add_box("Stair_Entrance", Vector3(UNIT_W + STAIR_W * 0.5, GROUND_Y + 1.05, -0.13),
-			Vector3(0.95, 2.10, 0.08), _frame)
+		_build_stair_entrance_v2(y)
 		_add_box("Stair_Step", Vector3(UNIT_W + STAIR_W * 0.5, GROUND_Y + 0.10, -0.65),
 			Vector3(1.70, 0.20, 0.90), _concrete)
 		_add_box("Stair_Canopy", Vector3(UNIT_W + STAIR_W * 0.5, GROUND_Y + 2.35, -0.55),
 			Vector3(1.65, 0.10, 0.90), _concrete)
+
+
+func _build_stair_entrance_v2(y: float) -> void:
+	# 底层北立面：中间留 1.10m 门洞，门扇由 Room/InteriorDoors 负责交互。
+	var x1 := UNIT_W + STAIR_W * 0.5 - 0.55
+	var x2 := UNIT_W + STAIR_W * 0.5 + 0.55
+	var door_h := 2.20
+	var z := -0.06
+	_add_box("StairEntrance_WallLeft", Vector3((UNIT_W + x1) * 0.5, y + FLOOR_H * 0.5, z),
+		Vector3(x1 - UNIT_W, FLOOR_H, 0.12), _wall)
+	_add_box("StairEntrance_WallRight", Vector3((x2 + UNIT_W + STAIR_W) * 0.5, y + FLOOR_H * 0.5, z),
+		Vector3(UNIT_W + STAIR_W - x2, FLOOR_H, 0.12), _wall)
+	_add_box("StairEntrance_Header", Vector3((x1 + x2) * 0.5, y + (door_h + FLOOR_H) * 0.5, z),
+		Vector3(x2 - x1, FLOOR_H - door_h, 0.12), _wall)
+
+	# 深色门框，和楼梯间铁窗框保持一致。
+	var fz := -0.13
+	var frame_w := 0.09
+	_add_box("StairEntrance_FrameL", Vector3(x1 + frame_w * 0.5 - 0.005, y + 1.115, fz),
+		Vector3(frame_w, 2.17, 0.15), _stair_frame)
+	_add_box("StairEntrance_FrameR", Vector3(x2 - frame_w * 0.5 + 0.005, y + 1.115, fz),
+		Vector3(frame_w, 2.17, 0.15), _stair_frame)
+	_add_box("StairEntrance_FrameTop", Vector3((x1 + x2) * 0.5, y + door_h - frame_w * 0.5, fz),
+		Vector3(x2 - x1, frame_w, 0.15), _stair_frame)
+	_add_box("StairEntrance_Threshold", Vector3((x1 + x2) * 0.5, y + 0.025, fz),
+		Vector3(x2 - x1, 0.05, 0.22), _concrete)
 
 
 func _build_stair_facade(y: float, floor_index: int) -> void:
@@ -402,11 +437,11 @@ func _build_stair_well_v2() -> void:
 			Vector3(UNIT_W + STAIR_W * 0.5, y - 0.06, 3.50),
 			Vector3(STAIR_W - 0.18, 0.12, 6.60))
 		_add_box("EntryThreshold_%d" % f,
-			Vector3(UNIT_W - 0.12, y - 0.04, 5.85),
-			Vector3(0.38, 0.08, 1.10), _concrete)
+			Vector3(UNIT_W - 0.12, y - 0.015, 5.85),
+			Vector3(0.38, 0.07, 1.10), _concrete, false)
 		_add_collision_box("EntryThresholdCol_%d" % f,
-			Vector3(UNIT_W - 0.12, y - 0.04, 5.85),
-			Vector3(0.38, 0.08, 1.10))
+			Vector3(UNIT_W - 0.12, y - 0.015, 5.85),
+			Vector3(0.38, 0.07, 1.10))
 		_add_box("StairHalfLanding_%d" % f,
 			Vector3(UNIT_W + STAIR_W * 0.5, y + 1.48, 10.30),
 			Vector3(STAIR_W - 0.18, 0.14, 1.40), _concrete)
@@ -442,8 +477,19 @@ func _build_building_collision() -> void:
 	var top := GROUND_Y + FLOORS * FLOOR_H
 	var cy := (GROUND_Y + top) * 0.5
 	var h := top - GROUND_Y
-	_add_collision_box("ExteriorWall_North", Vector3(BUILD_W * 0.5, cy, -0.10),
-		Vector3(BUILD_W + 0.20, h, 0.20))
+	# 北立面在底层单元门处断开，门洞由可交互门扇负责阻挡。
+	var ent_x1 := UNIT_W + STAIR_W * 0.5 - 0.55
+	var ent_x2 := UNIT_W + STAIR_W * 0.5 + 0.55
+	var ent_y := GROUND_Y + 2.20
+	_add_collision_box("ExteriorWall_North_West",
+		Vector3((ent_x1 - 0.10) * 0.5, cy, -0.10),
+		Vector3(ent_x1 + 0.10, h, 0.20))
+	_add_collision_box("ExteriorWall_North_East",
+		Vector3((ent_x2 + BUILD_W + 0.10) * 0.5, cy, -0.10),
+		Vector3(BUILD_W + 0.10 - ent_x2, h, 0.20))
+	_add_collision_box("ExteriorWall_North_Header",
+		Vector3((ent_x1 + ent_x2) * 0.5, (ent_y + top) * 0.5, -0.10),
+		Vector3(ent_x2 - ent_x1, top - ent_y, 0.20))
 	_add_collision_box("ExteriorWall_South", Vector3(BUILD_W * 0.5, cy, DEPTH + 0.10),
 		Vector3(BUILD_W + 0.20, h, 0.20))
 	_add_collision_box("ExteriorWall_West", Vector3(-0.10, cy, DEPTH * 0.5),
@@ -488,11 +534,11 @@ func _build_stair_well() -> void:
 			Vector3(UNIT_W + STAIR_W * 0.5, y - 0.06, 6.80),
 			Vector3(STAIR_W - 0.18, 0.12, 4.00))
 		_add_box("EntryThreshold_%d" % f,
-			Vector3(UNIT_W - 0.12, y - 0.04, 5.85),
-			Vector3(0.38, 0.08, 1.10), _concrete)
+			Vector3(UNIT_W - 0.12, y - 0.015, 5.85),
+			Vector3(0.38, 0.07, 1.10), _concrete, false)
 		_add_collision_box("EntryThresholdCol_%d" % f,
-			Vector3(UNIT_W - 0.12, y - 0.04, 5.85),
-			Vector3(0.38, 0.08, 1.10))
+			Vector3(UNIT_W - 0.12, y - 0.015, 5.85),
+			Vector3(0.38, 0.07, 1.10))
 		_add_box("StairFloorLanding_%d" % f,
 			Vector3(UNIT_W + STAIR_W * 0.5, y - 0.02, 10.00),
 			Vector3(STAIR_W - 0.18, 0.14, 2.40), _concrete)
@@ -546,13 +592,13 @@ func _step_flight(f: int, base_y: float, x: float, z_start: float, z_end: float,
 
 
 func _build_stair_rails(f: int, y: float) -> void:
-	# 靠两侧墙安装的连续扶手，避免从踏步中间“悬空”立柱。
-	var xs := [UNIT_W + 0.20, UNIT_W + 2.40]
-	for x in xs:
-		_add_flight_rail(x, 6.80, 9.60, y, 1.50)
-		_add_flight_rail(x, 9.60, 6.80, y + 1.50, 1.50)
-		_add_box_rot("StairHalfRail_%d_%d" % [f, int(x * 100)],
-			Vector3(x, y + 2.43, 10.30), Vector3(0.035, 0.035, 1.35), _metal, Vector3.ZERO)
+	# 每侧墙只跟对应的梯段：西墙随第一跑，东墙随第二跑。
+	_add_flight_rail(UNIT_W + 0.20, 6.80, 9.60, y, 1.50)
+	_add_flight_rail(UNIT_W + 2.40, 9.60, 6.80, y + 1.50, 1.50)
+	_add_box_rot("StairHalfRail_%d_%d" % [f, int((UNIT_W + 0.20) * 100)],
+		Vector3(UNIT_W + 0.20, y + 2.43, 10.30), Vector3(0.035, 0.035, 1.35), _rail_wood, Vector3.ZERO)
+	_add_box_rot("StairHalfRail_%d_%d" % [f, int((UNIT_W + 2.40) * 100)],
+		Vector3(UNIT_W + 2.40, y + 2.43, 10.30), Vector3(0.035, 0.035, 1.35), _rail_wood, Vector3.ZERO)
 
 
 func _add_flight_rail(x: float, z0: float, z1: float, y0: float, rise: float) -> void:
@@ -562,7 +608,7 @@ func _add_flight_rail(x: float, z0: float, z1: float, y0: float, rise: float) ->
 	var sign_x := 1.0 if z1 < z0 else -1.0
 	_add_box_rot("StairFlightRail_%d_%d_%d" % [x, int(z0 * 100), int(z1 * 100)],
 		Vector3(x, y0 + rise * 0.5 + 0.95, (z0 + z1) * 0.5),
-		Vector3(0.035, 0.035, rail_len), _metal, Vector3(angle * sign_x, 0, 0))
+		Vector3(0.035, 0.035, rail_len), _rail_wood, Vector3(angle * sign_x, 0, 0))
 	# 短支架把扶手固定到墙面，不再从踏步中间落柱。
 	for i in 3:
 		var t := (float(i) + 0.5) / 3.0

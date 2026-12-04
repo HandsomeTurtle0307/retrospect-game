@@ -268,16 +268,14 @@
 - 下载日期：2026-12-04
 - 处理：使用 ambientCG 1K-JPG 原始贴图；原黄色漆面调为暖米白，roughness 重映射到 0.72–0.82 后再乘 0.9（有效约 0.65–0.74），AO 由高度图轻微派生；NormalGL 直接使用；另用轻微 SSAO 增强墙角接触阴影
 
-## 天空环境 HDRI
+## 黄昏天空环境
 
-- 文件：`assets/hdri/kloofendal_overcast_puresky_2k.hdr`（2K HDR）
-- 名称：Kloofendal Overcast (Pure Sky)
-- 素材 ID：`kloofendal_overcast_puresky`
-- 作者：Greg Zaal
-- 来源：https://polyhaven.com/a/kloofendal_overcast_puresky
-- 许可：CC0 1.0 Universal（https://creativecommons.org/publicdomain/zero/1.0/）
-- 下载日期：2026-12-04
-- 用途：Godot Sky / PanoramaSkyMaterial，作为柔和阴天环境补光与窗外可见天空
+- 文件：`assets/hdri/dusk_retrospect_2k.hdr`（2K HDR 全景）
+- 生成方式：`tools/gen_dusk_sky.py` 程序化生成（本项目原创）
+- 内容：冷蓝灰高空、暖橙灰地平线、低角度太阳与薄云
+- 用途：Godot PanoramaSkyMaterial，同时作为背景、环境光和反射来源
+- 无外部 HDRI 或天空贴图
+- 生成日期：2026-12-04
 
 ## 外立面与小区地坪
 
@@ -325,6 +323,16 @@
   - 原始作者：j-tap（Freesound）
   - 许可：Pixabay Content License（可免费商用，无需署名）
   - 使用方式：按前半段/后半段裁切为开门 `door_open.mp3` 与关门 `door_close.mp3`
+- 使用日期：2026-12-04
+
+## 楼梯间木扶手
+
+- 扶手：ambientCG **Wood098**
+  - 来源：https://ambientcg.com/view?id=Wood098
+  - 作者：ambientCG
+  - 许可：CC0 1.0 Universal
+  - 使用方式：PBR 木纹用于楼梯间斜扶手与半平台扶手
+- 固定支架：项目内程序化深色金属材质
 - 使用日期：2026-12-04
 
 ## 材质
