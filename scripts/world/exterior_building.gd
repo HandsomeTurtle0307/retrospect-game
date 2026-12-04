@@ -53,6 +53,7 @@ func _ready() -> void:
 	_build_ground()
 	_build_building()
 	_build_stair_well_v2()
+	_build_building_collision()
 
 
 func _make_materials() -> void:
@@ -429,19 +430,34 @@ func _build_stair_well_v2() -> void:
 
 func _build_stair_side_walls(y: float) -> void:
 	# 侧墙上下连续，只在每层入户门 z=5.35–6.35 开 1m 门洞，并补门楣。
-	for x in [UNIT_W + 0.10, UNIT_W + STAIR_W - 0.10]:
+	for x in [UNIT_W + 0.08, UNIT_W + STAIR_W - 0.08]:
 		_add_box("StairWall_A_%d_%d" % [int(x * 100), int(y * 100)],
-			Vector3(x, y + FLOOR_H * 0.5, 2.775), Vector3(0.16, FLOOR_H, 5.15), _wall)
+			Vector3(x, y + FLOOR_H * 0.5, 2.675), Vector3(0.16, FLOOR_H, 5.35), _wall)
 		_add_box("StairWall_B_%d_%d" % [int(x * 100), int(y * 100)],
 			Vector3(x, y + FLOOR_H * 0.5, 8.825), Vector3(0.16, FLOOR_H, 4.95), _wall)
 		_add_box("StairWall_Header_%d_%d" % [int(x * 100), int(y * 100)],
 			Vector3(x, y + 2.55, 5.85), Vector3(0.16, 0.90, 1.00), _wall)
 		_add_collision_box("StairWall_A_Col_%d_%d" % [int(x * 100), int(y * 100)],
-			Vector3(x, y + FLOOR_H * 0.5, 2.775), Vector3(0.16, FLOOR_H, 5.15))
+			Vector3(x, y + FLOOR_H * 0.5, 2.675), Vector3(0.16, FLOOR_H, 5.35))
 		_add_collision_box("StairWall_B_Col_%d_%d" % [int(x * 100), int(y * 100)],
 			Vector3(x, y + FLOOR_H * 0.5, 8.825), Vector3(0.16, FLOOR_H, 4.95))
 		_add_collision_box("StairWall_Header_Col_%d_%d" % [int(x * 100), int(y * 100)],
 			Vector3(x, y + 2.55, 5.85), Vector3(0.16, 0.90, 1.00))
+
+
+func _build_building_collision() -> void:
+	# 外立面只加简化外壳碰撞，避免玩家穿过外墙或窗洞跌落。
+	var top := GROUND_Y + FLOORS * FLOOR_H
+	var cy := (GROUND_Y + top) * 0.5
+	var h := top - GROUND_Y
+	_add_collision_box("ExteriorWall_North", Vector3(BUILD_W * 0.5, cy, -0.10),
+		Vector3(BUILD_W + 0.20, h, 0.20))
+	_add_collision_box("ExteriorWall_South", Vector3(BUILD_W * 0.5, cy, DEPTH + 0.10),
+		Vector3(BUILD_W + 0.20, h, 0.20))
+	_add_collision_box("ExteriorWall_West", Vector3(-0.10, cy, DEPTH * 0.5),
+		Vector3(0.20, h, DEPTH))
+	_add_collision_box("ExteriorWall_East", Vector3(BUILD_W + 0.10, cy, DEPTH * 0.5),
+		Vector3(0.20, h, DEPTH))
 
 
 func _build_stair_well() -> void:
