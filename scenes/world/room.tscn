@@ -5,6 +5,8 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="3_pause"]
 [ext_resource type="Script" path="res://scripts/world/exterior_building.gd" id="4_exterior"]
 [ext_resource type="Script" path="res://scripts/game/free_camera.gd" id="5_freecam"]
+[ext_resource type="Script" path="res://scripts/world/unit_copies.gd" id="6_unitcopies"]
+[ext_resource type="Script" path="res://scripts/world/interior_doors.gd" id="7_doors"]
 
 [node name="Room" type="Node3D" unique_id=1532802738]
 script = ExtResource("1_shell")
@@ -31,3 +33,9 @@ fov = 80.0
 keep_aspect = 0
 near = 0.05
 far = 200.0
+
+[node name="UnitCopies" type="Node" parent="."]
+script = ExtResource("6_unitcopies")
+
+[node name="InteriorDoors" type="Node3D" parent="."]
+script = ExtResource("7_doors")

@@ -414,14 +414,6 @@ func _build_stair_well_v2() -> void:
 			Vector3(UNIT_W + STAIR_W * 0.5, y + 1.48, 10.30),
 			Vector3(STAIR_W - 0.18, 0.14, 1.40))
 
-		# 邻居入户门：保留门洞，但用关闭的门扇封住，避免直走跌入未建户型。
-		_add_box("NeighborDoor_%d" % f,
-			Vector3(UNIT_W + STAIR_W + 0.02, y + 1.05, 5.85),
-			Vector3(0.08, 2.10, 0.95), _frame)
-		_add_collision_box("NeighborDoorCol_%d" % f,
-			Vector3(UNIT_W + STAIR_W + 0.02, y + 1.05, 5.85),
-			Vector3(0.08, 2.10, 0.95))
-
 		# 双跑全部在门厅南侧，门前 z≈4.8–6.8 保持净空。
 		_step_flight(f, y, UNIT_W + 0.72, 6.80, 9.60, 1.50, 1)
 		_step_flight(f, y + 1.50, UNIT_W + 1.88, 9.60, 6.80, 1.50, 2)

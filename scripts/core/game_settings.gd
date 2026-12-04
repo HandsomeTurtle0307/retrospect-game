@@ -50,6 +50,7 @@ var music_volume := 80  # 百分比，0 = 静音
 var sfx_volume := 80    # 界面音效，百分比
 var ambience_volume := 80  # 环境音（雨/车流/人声），百分比
 var fov := 80           # 水平 FOV；Player 使用 Camera3D.KEEP_WIDTH 解释这个值
+var interact_key := "F"
 
 
 func _ready() -> void:
@@ -174,6 +175,13 @@ func set_fov(value: int) -> void:
 	_persist("display", "fov", fov)
 
 
+func set_interact_key(value: String) -> void:
+	interact_key = value.strip_edges().to_upper()
+	if interact_key.is_empty():
+		interact_key = "F"
+	_persist("input", "interact_key", interact_key)
+
+
 func apply_all() -> void:
 	_apply_window()
 	_apply_vsync()
@@ -269,6 +277,7 @@ func load_from_disk() -> void:
 	render_scale = config.get_value("graphics", "render_scale", render_scale)
 	shadow_quality = int(config.get_value("graphics", "shadow_quality", shadow_quality))
 	ssao_strength = int(config.get_value("graphics", "ssao_strength", ssao_strength))
+	interact_key = str(config.get_value("input", "interact_key", interact_key)).to_upper()
 	show_gore = config.get_value("content", "show_gore", show_gore)
 	music_volume = config.get_value("audio", "music_volume", music_volume)
 	sfx_volume = config.get_value("audio", "sfx_volume", sfx_volume)

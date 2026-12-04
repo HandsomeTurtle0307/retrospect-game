@@ -307,6 +307,16 @@
 - 窗台水渍：项目内程序化透明材质
 - 使用日期：2026-12-04
 
+## 室内木门
+
+- 门扇：ambientCG **Wood098**
+  - 来源：https://ambientcg.com/view?id=Wood098
+  - 作者：ambientCG
+  - 许可：CC0 1.0 Universal
+- 门框：沿用当前房间已有深色门框材质
+- 门把手、门板压条：项目内程序化材质，无外部贴图
+- 使用日期：2026-12-04
+
 ## 材质
 
 - 文件：`assets/textures/wall_plaster_*.png`（占位）
