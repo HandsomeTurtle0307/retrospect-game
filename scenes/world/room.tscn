@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" uid="uid://bvapgfwmbe3fa" path="res://scripts/world/room_shell.gd" id="1_shell"]
 [ext_resource type="PackedScene" path="res://scenes/game/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="3_pause"]
+[ext_resource type="Script" path="res://scripts/world/exterior_building.gd" id="4_exterior"]
 
 [node name="Room" type="Node3D" unique_id=1532802738]
 script = ExtResource("1_shell")
@@ -14,3 +16,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.55, 1.6, 9.2)
 keep_aspect = 0
 fov = 80.0
 far = 80.0
+
+[node name="PauseMenu" parent="." instance=ExtResource("3_pause")]
+
+[node name="Exterior" type="Node3D" parent="."]
+script = ExtResource("4_exterior")

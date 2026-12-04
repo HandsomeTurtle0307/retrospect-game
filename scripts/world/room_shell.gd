@@ -19,11 +19,20 @@ const LIVING_FLOOR_NORMAL := preload("res://assets/textures/pbr/WoodFloor051/nor
 const LIVING_FLOOR_ROUGH := preload("res://assets/textures/pbr/WoodFloor051/rough.jpg")
 const LIVING_FLOOR_AO := preload("res://assets/textures/pbr/WoodFloor051/ao.jpg")
 
+const WALL_ALBEDO := preload("res://assets/textures/pbr/PaintedPlaster004/albedo_warm_offwhite.png")
+const WALL_NORMAL := preload("res://assets/textures/pbr/PaintedPlaster004/normal.jpg")
+const WALL_ROUGH := preload("res://assets/textures/pbr/PaintedPlaster004/roughness.png")
+const WALL_AO := preload("res://assets/textures/pbr/PaintedPlaster004/ao.png")
+
+const SKY_HDR := preload("res://assets/hdri/kloofendal_overcast_puresky_2k.hdr")
+
 var _arch: Node3D
 var _openings: Node3D
 var _structure: Node3D
 var _lights: Node3D
 var _materials: Dictionary = {}
+var _env: Environment
+var _sun: DirectionalLight3D
 
 
 func _ready() -> void:
@@ -38,7 +47,14 @@ func _ready() -> void:
 	_build_walls()
 	_build_columns()
 	_build_lighting()
+	GameSettings.setting_changed.connect(_on_setting_changed)
+	_apply_shadow_settings()
 	Music.stop(2.0)
+
+
+func _on_setting_changed(key: String, _value: Variant) -> void:
+	if key == "shadow_quality" or key == "ssao_strength" or key == "quality":
+		_apply_shadow_settings()
 
 
 func _make_group(group_name: String) -> Node3D:
@@ -49,7 +65,7 @@ func _make_group(group_name: String) -> Node3D:
 
 
 func _make_materials() -> void:
-	_materials["wall"] = _mat(Color(0.88, 0.85, 0.78), 0.95)
+	_materials["wall"] = _make_wall_material()
 	_materials["structure"] = _mat(Color(0.62, 0.59, 0.53), 0.92)
 	_materials["wood"] = _mat(Color(0.55, 0.43, 0.31), 0.88)
 	_materials["wood_light"] = _mat(Color(0.66, 0.56, 0.44), 0.9)
@@ -58,6 +74,27 @@ func _make_materials() -> void:
 	_materials["ceiling"] = _mat(Color(0.92, 0.90, 0.85), 0.98)
 	_materials["frame"] = _mat(Color(0.25, 0.19, 0.15), 0.7)
 	_materials["glass"] = _glass()
+
+
+func _make_wall_material() -> StandardMaterial3D:
+	# 普通家装乳胶漆：暖米白、极弱肌理、哑光。使用 triplanar 避免墙体 UV 拉伸。
+	var wall := StandardMaterial3D.new()
+	wall.albedo_texture = WALL_ALBEDO
+	wall.albedo_color = Color(1.0, 1.0, 1.0)
+	wall.normal_enabled = true
+	wall.normal_texture = WALL_NORMAL
+	wall.normal_scale = 0.36
+	wall.roughness_texture = WALL_ROUGH
+	wall.roughness = 0.9
+	wall.ao_enabled = true
+	wall.ao_texture = WALL_AO
+	wall.metallic = 0.0
+	wall.uv1_triplanar = true
+	wall.uv1_scale = Vector3(0.55, 0.55, 0.55)
+	wall.uv1_triplanar_sharpness = 4.0
+	wall.texture_repeat = true
+	wall.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	return wall
 
 
 func _mat(color: Color, roughness: float) -> StandardMaterial3D:
@@ -346,29 +383,84 @@ func _add_column(node_name: String, x: float, z: float) -> void:
 # ---------------- 灯光 ----------------
 
 func _build_lighting() -> void:
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.56, 0.66, 0.76)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.72, 0.75, 0.8)
-	env.ambient_light_energy = 0.55
+	_env = Environment.new()
+	var env := _env
+
+	# 柔和阴天纯天空 HDRI：只作为环境补光与窗外可见天空，不抢室内主光。
+	var sky_mat := PanoramaSkyMaterial.new()
+	sky_mat.panorama = SKY_HDR
+	sky_mat.energy_multiplier = 0.50
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
+	sky.radiance_size = Sky.RADIANCE_SIZE_256
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.sky_rotation = Vector3(0.0, deg_to_rad(28.0), 0.0)
+	env.background_energy_multiplier = 0.62
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_sky_contribution = 1.0
+	env.ambient_light_color = Color(0.74, 0.76, 0.78)
+	env.ambient_light_energy = 0.22
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 0.82
 	var world_env := WorldEnvironment.new()
 	world_env.environment = env
 	_lights.add_child(world_env)
 
-	var sun := DirectionalLight3D.new()
-	sun.name = "Sun"
-	sun.rotation_degrees = Vector3(-52.0, -35.0, 0.0)
-	sun.light_energy = 1.15
-	sun.shadow_enabled = true
-	_lights.add_child(sun)
+	_sun = DirectionalLight3D.new()
+	_sun.name = "Sun"
+	_sun.rotation_degrees = Vector3(-52.0, -35.0, 0.0)
+	_sun.light_energy = 1.15
+	_sun.shadow_enabled = true
+	_lights.add_child(_sun)
 
 	_add_omni("Light_Living_North", Vector3(5.55, 2.45, 2.8), 0.5)
 	_add_omni("Light_Living_South", Vector3(5.55, 2.45, 8.6), 0.5)
 	_add_omni("Light_Bedroom2", Vector3(2.05, 2.45, 1.9), 0.42)
 	_add_omni("Light_Master", Vector3(1.85, 2.45, 8.4), 0.42)
 	_add_omni("Light_Bathroom", Vector3(1.15, 2.45, 4.8), 0.28)
+
+
+func _apply_shadow_settings() -> void:
+	if _sun != null:
+		var q := clampi(GameSettings.shadow_quality, 0, 3)
+		_sun.shadow_enabled = q > 0
+		_sun.shadow_opacity = 0.88
+		match q:
+			0:
+				_sun.shadow_blur = 0.3
+				_sun.shadow_bias = 0.08
+				_sun.shadow_normal_bias = 2.4
+			1:
+				_sun.shadow_blur = 0.8
+				_sun.shadow_bias = 0.06
+				_sun.shadow_normal_bias = 2.0
+			2:
+				_sun.shadow_blur = 1.4
+				_sun.shadow_bias = 0.045
+				_sun.shadow_normal_bias = 1.6
+			_:
+				_sun.shadow_blur = 2.2
+				_sun.shadow_bias = 0.035
+				_sun.shadow_normal_bias = 1.3
+
+	# 室内主要光源是顶部 Omni；开启它们的阴影才能得到椅子脚、墙边、墙地的接触关系
+	for child in _lights.get_children():
+		if child is OmniLight3D:
+			var omni := child as OmniLight3D
+			omni.shadow_enabled = GameSettings.shadow_quality > 0
+			omni.shadow_blur = 1.2 if GameSettings.shadow_quality >= 2 else 0.7
+			omni.shadow_bias = 0.05
+			omni.shadow_normal_bias = 1.2
+
+	if _env != null:
+		var q := clampi(GameSettings.shadow_quality, 0, 3)
+		var strength := clampf(GameSettings.ssao_strength / 100.0, 0.0, 1.0)
+		_env.ssao_enabled = strength > 0.0
+		_env.ssao_intensity = clampf(strength * 5.0, 0.0, 4.0)
+		_env.ssao_radius = 0.50 + 0.06 * q
+		_env.ssao_power = 1.5
+		_env.ssao_light_affect = 0.55
 
 
 func _add_omni(node_name: String, pos: Vector3, energy: float) -> void:
@@ -378,6 +470,10 @@ func _add_omni(node_name: String, pos: Vector3, energy: float) -> void:
 	light.light_energy = energy
 	light.light_color = Color(1.0, 0.88, 0.72)
 	light.omni_range = 5.0
+	light.shadow_enabled = true
+	light.shadow_blur = 1.2
+	light.shadow_bias = 0.05
+	light.shadow_normal_bias = 1.2
 	_lights.add_child(light)
 
 

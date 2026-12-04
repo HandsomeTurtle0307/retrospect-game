@@ -256,6 +256,42 @@
 - 辅助贴图：`assets/textures/pbr/WoodFloor051/{normal,rough,ao}.jpg`（同源、同许可）
 - 处理：调亮、降饱和为浅橡木；贴图旋转 90°、UV 平铺，单板宽约 0.09m；未重绘木纹与拼缝
 
+## 墙面（乳胶漆）
+
+- 文件：`assets/textures/pbr/PaintedPlaster004/`
+  - `albedo_warm_offwhite.png`、`normal.jpg`、`roughness.png`、`ao.png`
+- 名称：PaintedPlaster004
+- 素材 ID：PaintedPlaster004
+- 作者：ambientCG
+- 来源：https://ambientcg.com/view?id=PaintedPlaster004
+- 许可：CC0 1.0 Universal（https://creativecommons.org/publicdomain/zero/1.0/）
+- 下载日期：2026-12-04
+- 处理：使用 ambientCG 1K-JPG 原始贴图；原黄色漆面调为暖米白，roughness 重映射到 0.72–0.82 后再乘 0.9（有效约 0.65–0.74），AO 由高度图轻微派生；NormalGL 直接使用；另用轻微 SSAO 增强墙角接触阴影
+
+## 天空环境 HDRI
+
+- 文件：`assets/hdri/kloofendal_overcast_puresky_2k.hdr`（2K HDR）
+- 名称：Kloofendal Overcast (Pure Sky)
+- 素材 ID：`kloofendal_overcast_puresky`
+- 作者：Greg Zaal
+- 来源：https://polyhaven.com/a/kloofendal_overcast_puresky
+- 许可：CC0 1.0 Universal（https://creativecommons.org/publicdomain/zero/1.0/）
+- 下载日期：2026-12-04
+- 用途：Godot Sky / PanoramaSkyMaterial，作为柔和阴天环境补光与窗外可见天空
+
+## 外立面与小区地坪
+
+- 外立面水泥抹灰 / 混凝土：ambientCG **Plaster003**
+  - 来源：https://ambientcg.com/view?id=Plaster003
+  - 作者：ambientCG
+  - 许可：CC0 1.0 Universal
+- 人行道地砖：ambientCG **Tiles141**
+  - 来源：https://ambientcg.com/view?id=Tiles141
+  - 作者：ambientCG
+  - 许可：CC0 1.0 Universal
+- 草地、金属、玻璃、路缘石、花坛等：项目内程序化材质，无外部贴图
+- 使用日期：2026-12-04
+
 ## 材质
 
 - 文件：`assets/textures/wall_plaster_*.png`（占位）

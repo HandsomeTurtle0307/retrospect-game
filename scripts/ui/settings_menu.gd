@@ -39,6 +39,8 @@ func _ready() -> void:
 		"antialiasing": GameSettings.antialiasing,
 		"upscaler": GameSettings.upscaler,
 		"render_scale": GameSettings.render_scale,
+		"shadow_quality": GameSettings.shadow_quality,
+		"ssao_strength": GameSettings.ssao_strength,
 	}
 	_pending_display = {
 		"resolution": GameSettings.resolution,
@@ -174,6 +176,8 @@ func _cycle(key: String) -> void:
 			_pending["antialiasing"] = (_pending["antialiasing"] + 1) % GameSettings.AA_NAMES.size()
 		"graphics_upscaler":
 			_pending["upscaler"] = (_pending["upscaler"] + 1) % GameSettings.UPSCALER_NAMES.size()
+		"graphics_shadows":
+			_pending["shadow_quality"] = (_pending["shadow_quality"] + 1) % GameSettings.SHADOW_NAMES.size()
 
 		"content_gore":
 			GameSettings.set_show_gore(not GameSettings.show_gore)
@@ -189,6 +193,11 @@ func _on_slider(value: float, key: String) -> void:
 		"graphics_scale":
 			_pending["render_scale"] = value
 			_set_slider("graphics_scale", value, "%d%%" % roundi(value * 100.0))
+			_refresh_graphics_dirty()
+		"graphics_ssao":
+			_pending["ssao_strength"] = int(value)
+			_set_slider("graphics_ssao", int(value),
+				"关闭" if int(value) == 0 else "%d%%" % int(value))
 			_refresh_graphics_dirty()
 		"audio_music":
 			GameSettings.set_music_volume(int(value))
@@ -228,6 +237,8 @@ func _apply_graphics() -> void:
 	GameSettings.apply_graphics(
 		_pending["quality"], _pending["antialiasing"],
 		_pending["upscaler"], _pending["render_scale"])
+	GameSettings.set_shadow_quality(_pending["shadow_quality"])
+	GameSettings.set_ssao_strength(_pending["ssao_strength"])
 	_refresh()
 
 
@@ -235,7 +246,9 @@ func _is_dirty() -> bool:
 	return _pending["quality"] != GameSettings.quality \
 		or _pending["antialiasing"] != GameSettings.antialiasing \
 		or _pending["upscaler"] != GameSettings.upscaler \
-		or not is_equal_approx(_pending["render_scale"], GameSettings.render_scale)
+		or not is_equal_approx(_pending["render_scale"], GameSettings.render_scale) \
+		or _pending["shadow_quality"] != GameSettings.shadow_quality \
+		or _pending["ssao_strength"] != GameSettings.ssao_strength
 
 
 func _apply_display() -> void:
@@ -281,6 +294,9 @@ func _refresh() -> void:
 	_set_row("graphics_upscaler", GameSettings.UPSCALER_NAMES[_pending["upscaler"]])
 	_set_slider("graphics_scale", _pending["render_scale"],
 		"%d%%" % roundi(_pending["render_scale"] * 100.0))
+	_set_row("graphics_shadows", GameSettings.SHADOW_NAMES[_pending["shadow_quality"]])
+	_set_slider("graphics_ssao", _pending["ssao_strength"],
+		"关闭" if _pending["ssao_strength"] == 0 else "%d%%" % _pending["ssao_strength"])
 
 	_set_slider("audio_music", GameSettings.music_volume, "%d%%" % GameSettings.music_volume)
 	_set_slider("audio_sfx", GameSettings.sfx_volume, "%d%%" % GameSettings.sfx_volume)

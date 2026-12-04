@@ -32,6 +32,7 @@ const WINDOW_MODE_NAMES := ["窗口", "全屏", "无边框全屏"]
 const QUALITY_NAMES := ["低", "中", "高", "极高"]
 const UPSCALER_NAMES := ["关闭", "FSR 1", "FSR 2.2"]
 const AA_NAMES := ["关闭", "FXAA", "MSAA 2×", "MSAA 4×"]
+const SHADOW_NAMES := ["关闭", "低", "中", "高"]
 const RENDER_SCALES := [1.0, 0.85, 0.75, 0.67, 0.5]
 
 # ---------------- 当前值 ----------------
@@ -42,6 +43,8 @@ var vsync_enabled := true
 var antialiasing: AntiAliasing = AntiAliasing.FXAA
 var upscaler: Upscaler = Upscaler.FSR2
 var render_scale := 0.85
+var shadow_quality := 3
+var ssao_strength := 40
 var show_gore := true
 var music_volume := 80  # 百分比，0 = 静音
 var sfx_volume := 80    # 界面音效，百分比
@@ -105,6 +108,16 @@ func apply_graphics(q: int, aa: int, up: int, scale: float) -> void:
 	_persist("graphics", "antialiasing", int(antialiasing))
 	_persist("graphics", "upscaler", int(upscaler))
 	_persist("graphics", "render_scale", render_scale)
+
+
+func set_shadow_quality(value: int) -> void:
+	shadow_quality = clampi(value, 0, SHADOW_NAMES.size() - 1)
+	_persist("graphics", "shadow_quality", shadow_quality)
+
+
+func set_ssao_strength(value: int) -> void:
+	ssao_strength = clampi(value, 0, 100)
+	_persist("graphics", "ssao_strength", ssao_strength)
 
 
 func set_vsync(value: bool) -> void:
@@ -254,6 +267,8 @@ func load_from_disk() -> void:
 	antialiasing = config.get_value("graphics", "antialiasing", antialiasing)
 	upscaler = config.get_value("graphics", "upscaler", upscaler)
 	render_scale = config.get_value("graphics", "render_scale", render_scale)
+	shadow_quality = int(config.get_value("graphics", "shadow_quality", shadow_quality))
+	ssao_strength = int(config.get_value("graphics", "ssao_strength", ssao_strength))
 	show_gore = config.get_value("content", "show_gore", show_gore)
 	music_volume = config.get_value("audio", "music_volume", music_volume)
 	sfx_volume = config.get_value("audio", "sfx_volume", sfx_volume)
