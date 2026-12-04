@@ -43,7 +43,7 @@ func _ready() -> void:
 	add_child(_collision)
 	_build_ground()
 	_build_building()
-	_build_stair_well()
+	_build_stair_well_v2()
 
 
 func _make_materials() -> void:
@@ -275,6 +275,69 @@ func _build_stair_facade(y: float, floor_index: int) -> void:
 			Vector3(1.65, 0.10, 0.90), _concrete)
 
 
+func _build_stair_well_v2() -> void:
+	# 楼梯间重做：南侧双跑、北侧门厅；侧墙只在入户门位置开 1m 门洞。
+	var top := GROUND_Y + FLOORS * FLOOR_H
+	_add_box("StairWell_Back", Vector3(UNIT_W + STAIR_W * 0.5, (GROUND_Y + top) * 0.5, 11.30),
+		Vector3(STAIR_W - 0.30, top - GROUND_Y, 0.16), _wall)
+	_add_collision_box("StairWell_BackCol", Vector3(UNIT_W + STAIR_W * 0.5, (GROUND_Y + top) * 0.5, 11.30),
+		Vector3(STAIR_W - 0.30, top - GROUND_Y, 0.16))
+	_add_box("StairWell_Roof", Vector3(UNIT_W + STAIR_W * 0.5, top + 0.02, 5.85),
+		Vector3(STAIR_W, 0.12, 5.0), _concrete)
+
+	for f in FLOORS:
+		var y := GROUND_Y + f * FLOOR_H
+		_build_stair_side_walls(y)
+		_add_box("StairLobby_%d" % f,
+			Vector3(UNIT_W + STAIR_W * 0.5, y - 0.06, 3.50),
+			Vector3(STAIR_W - 0.18, 0.12, 6.60), _concrete)
+		_add_collision_box("StairLobbyCol_%d" % f,
+			Vector3(UNIT_W + STAIR_W * 0.5, y - 0.06, 3.50),
+			Vector3(STAIR_W - 0.18, 0.12, 6.60))
+		_add_box("EntryThreshold_%d" % f,
+			Vector3(UNIT_W - 0.12, y - 0.04, 5.85),
+			Vector3(0.38, 0.08, 1.10), _concrete)
+		_add_collision_box("EntryThresholdCol_%d" % f,
+			Vector3(UNIT_W - 0.12, y - 0.04, 5.85),
+			Vector3(0.38, 0.08, 1.10))
+		_add_box("StairHalfLanding_%d" % f,
+			Vector3(UNIT_W + STAIR_W * 0.5, y + 1.48, 10.30),
+			Vector3(STAIR_W - 0.18, 0.14, 1.40), _concrete)
+		_add_collision_box("StairHalfCol_%d" % f,
+			Vector3(UNIT_W + STAIR_W * 0.5, y + 1.48, 10.30),
+			Vector3(STAIR_W - 0.18, 0.14, 1.40))
+
+		# 邻居入户门：保留门洞，但用关闭的门扇封住，避免直走跌入未建户型。
+		_add_box("NeighborDoor_%d" % f,
+			Vector3(UNIT_W + STAIR_W + 0.02, y + 1.05, 5.85),
+			Vector3(0.08, 2.10, 0.95), _frame)
+		_add_collision_box("NeighborDoorCol_%d" % f,
+			Vector3(UNIT_W + STAIR_W + 0.02, y + 1.05, 5.85),
+			Vector3(0.08, 2.10, 0.95))
+
+		# 双跑全部在门厅南侧，门前 z≈4.8–6.8 保持净空。
+		_step_flight(f, y, UNIT_W + 0.72, 6.80, 9.60, 1.50, 1)
+		_step_flight(f, y + 1.50, UNIT_W + 1.88, 9.60, 6.80, 1.50, 2)
+		_build_stair_rails(f, y)
+
+
+func _build_stair_side_walls(y: float) -> void:
+	# 侧墙上下连续，只在每层入户门 z=5.35–6.35 开 1m 门洞，并补门楣。
+	for x in [UNIT_W + 0.10, UNIT_W + STAIR_W - 0.10]:
+		_add_box("StairWall_A_%d_%d" % [int(x * 100), int(y * 100)],
+			Vector3(x, y + FLOOR_H * 0.5, 2.775), Vector3(0.16, FLOOR_H, 5.15), _wall)
+		_add_box("StairWall_B_%d_%d" % [int(x * 100), int(y * 100)],
+			Vector3(x, y + FLOOR_H * 0.5, 8.825), Vector3(0.16, FLOOR_H, 4.95), _wall)
+		_add_box("StairWall_Header_%d_%d" % [int(x * 100), int(y * 100)],
+			Vector3(x, y + 2.55, 5.85), Vector3(0.16, 0.90, 1.00), _wall)
+		_add_collision_box("StairWall_A_Col_%d_%d" % [int(x * 100), int(y * 100)],
+			Vector3(x, y + FLOOR_H * 0.5, 2.775), Vector3(0.16, FLOOR_H, 5.15))
+		_add_collision_box("StairWall_B_Col_%d_%d" % [int(x * 100), int(y * 100)],
+			Vector3(x, y + FLOOR_H * 0.5, 8.825), Vector3(0.16, FLOOR_H, 4.95))
+		_add_collision_box("StairWall_Header_Col_%d_%d" % [int(x * 100), int(y * 100)],
+			Vector3(x, y + 2.55, 5.85), Vector3(0.16, 0.90, 1.00))
+
+
 func _build_stair_well() -> void:
 	# 老式单元楼双跑楼梯：入户门 -> 楼层平台 -> 左跑 -> 半平台 -> 右跑 -> 上层。
 	var top := GROUND_Y + FLOORS * FLOOR_H
@@ -303,13 +366,13 @@ func _build_stair_well() -> void:
 	for f in FLOORS:
 		var y := GROUND_Y + f * FLOOR_H
 
-		# 入户门后的楼层平台与门厅，门洞两侧不被墙体封死。
+		# 入户门后的楼层平台：门正前方留出完整通道，楼梯退到北侧。
 		_add_box("StairLobby_%d" % f,
-			Vector3(UNIT_W + STAIR_W * 0.5, y - 0.06, 4.70),
-			Vector3(STAIR_W - 0.18, 0.12, 3.80), _concrete)
+			Vector3(UNIT_W + STAIR_W * 0.5, y - 0.06, 6.80),
+			Vector3(STAIR_W - 0.18, 0.12, 4.00), _concrete)
 		_add_collision_box("StairLobbyCol_%d" % f,
-			Vector3(UNIT_W + STAIR_W * 0.5, y - 0.06, 4.70),
-			Vector3(STAIR_W - 0.18, 0.12, 3.80))
+			Vector3(UNIT_W + STAIR_W * 0.5, y - 0.06, 6.80),
+			Vector3(STAIR_W - 0.18, 0.12, 4.00))
 		_add_box("EntryThreshold_%d" % f,
 			Vector3(UNIT_W - 0.12, y - 0.04, 5.85),
 			Vector3(0.38, 0.08, 1.10), _concrete)
@@ -317,17 +380,11 @@ func _build_stair_well() -> void:
 			Vector3(UNIT_W - 0.12, y - 0.04, 5.85),
 			Vector3(0.38, 0.08, 1.10))
 		_add_box("StairFloorLanding_%d" % f,
-			Vector3(UNIT_W + STAIR_W * 0.5, y - 0.02, 8.90),
-			Vector3(STAIR_W - 0.18, 0.14, 4.40), _concrete)
+			Vector3(UNIT_W + STAIR_W * 0.5, y - 0.02, 10.00),
+			Vector3(STAIR_W - 0.18, 0.14, 2.40), _concrete)
 		_add_collision_box("StairFloorCol_%d" % f,
-			Vector3(UNIT_W + STAIR_W * 0.5, y - 0.02, 8.90),
-			Vector3(STAIR_W - 0.18, 0.14, 4.40))
-		_add_box("StairFrontLobby_%d" % f,
-			Vector3(UNIT_W + STAIR_W * 0.5, y - 0.06, 1.50),
-			Vector3(STAIR_W - 0.18, 0.12, 2.60), _concrete)
-		_add_collision_box("StairFrontLobbyCol_%d" % f,
-			Vector3(UNIT_W + STAIR_W * 0.5, y - 0.06, 1.50),
-			Vector3(STAIR_W - 0.18, 0.12, 2.60))
+			Vector3(UNIT_W + STAIR_W * 0.5, y - 0.02, 10.00),
+			Vector3(STAIR_W - 0.18, 0.14, 2.40))
 
 		if f == 0:
 			_add_box("StairGroundLobby",
@@ -339,20 +396,20 @@ func _build_stair_well() -> void:
 
 		# 半平台：位于楼梯间北端，左右两跑在中间转向。
 		_add_box("StairHalfLanding_%d" % f,
-			Vector3(UNIT_W + STAIR_W * 0.5, y + 1.50 - 0.02, 3.30),
+			Vector3(UNIT_W + STAIR_W * 0.5, y + 1.50 - 0.02, 1.30),
 			Vector3(STAIR_W - 0.18, 0.14, 1.40), _concrete)
 		_add_collision_box("StairHalfCol_%d" % f,
-			Vector3(UNIT_W + STAIR_W * 0.5, y + 1.50 - 0.02, 3.30),
+			Vector3(UNIT_W + STAIR_W * 0.5, y + 1.50 - 0.02, 1.30),
 			Vector3(STAIR_W - 0.18, 0.14, 1.40))
 
-		# 左跑：从楼层平台向北上行到半平台；右跑反向回到上层。
-		_step_flight(f, y, UNIT_W + 0.72, 6.60, 4.00, 1.50, 1)
-		_step_flight(f, y, UNIT_W + 1.89, 4.00, 6.60, 1.50, 2)
+		# 左跑从楼层平台向北上行，右跑从半平台折返；踏步全部退出门前通道。
+		_step_flight(f, y, UNIT_W + 0.72, 4.80, 2.00, 1.50, 1)
+		_step_flight(f, y + 1.50, UNIT_W + 1.88, 2.00, 4.80, 1.50, 2)
 
 		_build_stair_rails(f, y)
 
 
-func _step_flight(f: int, y: float, x: float, z_start: float, z_end: float,
+func _step_flight(f: int, base_y: float, x: float, z_start: float, z_end: float,
 		mid_rise: float, flight: int) -> void:
 	var steps := 10
 	var run := absf(z_end - z_start) / float(steps)
@@ -360,34 +417,28 @@ func _step_flight(f: int, y: float, x: float, z_start: float, z_end: float,
 	var dir := signf(z_end - z_start)
 	for i in steps:
 		var sz := z_start + dir * (i + 0.5) * run
-		var sy := y + (i + 0.5) * rise
+		var sy := base_y + (i + 0.5) * rise
 		_add_box("StairStep_%d_%d_%d" % [f, flight, i],
-			Vector3(x, sy, sz), Vector3(1.00, rise + 0.015, run + 0.015), _concrete)
-		_add_collision_box("StairStepCol_%d_%d_%d" % [f, flight, i],
-			Vector3(x, sy, sz), Vector3(1.00, rise + 0.015, run + 0.015))
+			Vector3(x, sy, sz), Vector3(1.08, rise + 0.015, run + 0.015), _concrete)
 
-	# 隐形斜坡碰撞：避免角色控制器被 0.15m 踏步卡住。
+	# 视觉上的梯段由踏步箱体组成；实际行走碰撞用连续斜坡，避免被踏步卡住。
 	var horizontal := absf(z_end - z_start)
 	var slope := atan2(mid_rise, horizontal)
 	var ramp_rot := slope if dir < 0.0 else -slope
+	var rail_len := sqrt(horizontal * horizontal + mid_rise * mid_rise)
 	_add_collision_ramp("StairRampCol_%d_%d" % [f, flight],
-		Vector3(x, y + mid_rise * 0.5 + 0.04, (z_start + z_end) * 0.5),
-		Vector3(1.00, 0.08, sqrt(horizontal * horizontal + mid_rise * mid_rise)),
-		ramp_rot)
+		Vector3(x, base_y + mid_rise * 0.5 + 0.04, (z_start + z_end) * 0.5),
+		Vector3(1.08, 0.08, rail_len), ramp_rot)
 
 
 func _build_stair_rails(f: int, y: float) -> void:
-	# 外侧墙边 + 中间井道边各一道连续扶手。
-	var xs := [UNIT_W + 0.25, UNIT_W + 1.15, UNIT_W + 1.55, UNIT_W + 2.35]
+	# 靠两侧墙安装的连续扶手，避免从踏步中间“悬空”立柱。
+	var xs := [UNIT_W + 0.20, UNIT_W + 2.40]
 	for x in xs:
-		_add_flight_rail(x, 6.60, 4.00, y, 1.50)
-		_add_flight_rail(x, 4.00, 6.60, y + 1.50, 1.50)
-	# 平台只沿外侧墙加水平扶手，避免横杆穿过楼梯口。
-	for x in [UNIT_W + 0.20, UNIT_W + 2.40]:
-		_add_box_rot("StairLandingRail_Half_%d_%d" % [f, int(x * 100)],
-			Vector3(x, y + 2.45, 3.30), Vector3(0.035, 0.035, 1.35), _metal, Vector3.ZERO)
-		_add_box_rot("StairLandingRail_Floor_%d_%d" % [f, int(x * 100)],
-			Vector3(x, y + 0.95, 7.60), Vector3(0.035, 0.035, 1.95), _metal, Vector3.ZERO)
+		_add_flight_rail(x, 6.80, 9.60, y, 1.50)
+		_add_flight_rail(x, 9.60, 6.80, y + 1.50, 1.50)
+		_add_box_rot("StairHalfRail_%d_%d" % [f, int(x * 100)],
+			Vector3(x, y + 2.43, 10.30), Vector3(0.035, 0.035, 1.35), _metal, Vector3.ZERO)
 
 
 func _add_flight_rail(x: float, z0: float, z1: float, y0: float, rise: float) -> void:
@@ -398,12 +449,13 @@ func _add_flight_rail(x: float, z0: float, z1: float, y0: float, rise: float) ->
 	_add_box_rot("StairFlightRail_%d_%d_%d" % [x, int(z0 * 100), int(z1 * 100)],
 		Vector3(x, y0 + rise * 0.5 + 0.95, (z0 + z1) * 0.5),
 		Vector3(0.035, 0.035, rail_len), _metal, Vector3(angle * sign_x, 0, 0))
+	# 短支架把扶手固定到墙面，不再从踏步中间落柱。
 	for i in 3:
-		var t := float(i) / 2.0
+		var t := (float(i) + 0.5) / 3.0
 		var z := lerpf(z0, z1, t)
-		var ry := y0 + rise * t
-		_add_box("StairFlightPost_%d_%d_%d_%d" % [int(x * 100), int(z0 * 100), int(z1 * 100), i],
-			Vector3(x, ry + 0.50, z), Vector3(0.035, 1.0, 0.035), _metal)
+		var ry := y0 + rise * t + 0.95
+		_add_box("StairRailBracket_%d_%d_%d_%d" % [int(x * 100), int(z0 * 100), int(z1 * 100), i],
+			Vector3(x, ry, z), Vector3(0.10, 0.035, 0.035), _metal)
 
 
 func _build_roof() -> void:
