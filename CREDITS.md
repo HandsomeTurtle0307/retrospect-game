@@ -292,6 +292,21 @@
 - 草地、金属、玻璃、路缘石、花坛等：项目内程序化材质，无外部贴图
 - 使用日期：2026-12-04
 
+## 楼梯间公共窗
+
+- 窗框：ambientCG **Metal049A**
+  - 来源：https://ambientcg.com/view?id=Metal049A
+  - 作者：ambientCG
+  - 许可：CC0 1.0 Universal
+- 水泥窗台 / 窗楣：ambientCG **Plaster003**
+  - 来源：https://ambientcg.com/view?id=Plaster003
+  - 作者：ambientCG
+  - 许可：CC0 1.0 Universal
+- 老化灰尘玻璃：`assets/textures/stair/glass_dust_{albedo,normal,roughness}.png`
+  - 生成方式：`tools/gen_stair_glass.py` 程序化生成（本项目原创），无第三方版权限制
+- 窗台水渍：项目内程序化透明材质
+- 使用日期：2026-12-04
+
 ## 材质
 
 - 文件：`assets/textures/wall_plaster_*.png`（占位）

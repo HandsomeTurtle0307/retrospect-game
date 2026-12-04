@@ -17,6 +17,12 @@ const PLASTER_ROUGH := preload("res://assets/textures/pbr/Plaster003/rough.jpg")
 const TILE_ALBEDO := preload("res://assets/textures/pbr/Tiles141/albedo.jpg")
 const TILE_NORMAL := preload("res://assets/textures/pbr/Tiles141/normal.jpg")
 const TILE_ROUGH := preload("res://assets/textures/pbr/Tiles141/rough.jpg")
+const METAL_ALBEDO := preload("res://assets/textures/pbr/Metal049A/albedo.jpg")
+const METAL_NORMAL := preload("res://assets/textures/pbr/Metal049A/normal.jpg")
+const METAL_ROUGH := preload("res://assets/textures/pbr/Metal049A/rough.jpg")
+const STAIR_GLASS_ALBEDO := preload("res://assets/textures/stair/glass_dust_albedo.png")
+const STAIR_GLASS_NORMAL := preload("res://assets/textures/stair/glass_dust_normal.png")
+const STAIR_GLASS_ROUGH := preload("res://assets/textures/stair/glass_dust_roughness.png")
 
 var _exterior: Node3D
 var _collision: StaticBody3D
@@ -29,6 +35,9 @@ var _metal: StandardMaterial3D
 var _frame: StandardMaterial3D
 var _glass: StandardMaterial3D
 var _ac: StandardMaterial3D
+var _stair_frame: StandardMaterial3D
+var _stair_glass: StandardMaterial3D
+var _stain: StandardMaterial3D
 
 
 func _ready() -> void:
@@ -64,6 +73,26 @@ func _make_materials() -> void:
 	_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_glass.roughness = 0.18
 	_glass.metallic = 0.15
+
+	_stair_frame = _pbr_material(METAL_ALBEDO, METAL_NORMAL, METAL_ROUGH,
+		Color(0.30, 0.32, 0.31), 0.25, 0.62, true, 0.55)
+	_stair_frame.metallic = 0.42
+	_stair_glass = StandardMaterial3D.new()
+	_stair_glass.albedo_texture = STAIR_GLASS_ALBEDO
+	_stair_glass.albedo_color = Color(1.0, 1.0, 1.0, 1.0)
+	_stair_glass.normal_enabled = true
+	_stair_glass.normal_texture = STAIR_GLASS_NORMAL
+	_stair_glass.normal_scale = 0.10
+	_stair_glass.roughness_texture = STAIR_GLASS_ROUGH
+	_stair_glass.roughness = 0.42
+	_stair_glass.metallic = 0.0
+	_stair_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_stair_glass.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	_stain = StandardMaterial3D.new()
+	_stain.albedo_color = Color(0.16, 0.14, 0.11, 0.10)
+	_stain.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_stain.roughness = 1.0
+	_stain.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 
 
 func _pbr_material(albedo: Texture2D, normal: Texture2D, rough: Texture2D,
@@ -175,7 +204,7 @@ func _build_building() -> void:
 		_build_side_walls(y)
 		_build_unit_facade(0.0, y, f, false, "User")
 		_build_unit_facade(UNIT_W + STAIR_W, y, f, true, "Neighbor")
-		_build_stair_facade(y, f)
+		_build_stair_facade_v2(y, f)
 	_build_roof()
 
 
@@ -253,6 +282,83 @@ func _mirror_ops(ops: Array, width: float) -> Array:
 			"h": op["h"],
 		})
 	return out
+
+
+func _build_stair_facade_v2(y: float, floor_index: int) -> void:
+	# 楼梯间公共窗：每层一扇竖向长条窗，3 列 × 4 行分格，厚铁框 + 水泥窗台。
+	var x1 := UNIT_W + 0.58
+	var x2 := UNIT_W + 2.02
+	var w := x2 - x1
+	var sill := 0.68
+	var top := 2.72
+	var h := top - sill
+	var cx := (x1 + x2) * 0.5
+
+	for face in [-1.0, 1.0]:
+		var z: float = -0.06 if face < 0.0 else DEPTH + 0.06
+		_add_box("StairWin_Bottom_%d_%d" % [floor_index, int(face)],
+			Vector3(UNIT_W + STAIR_W * 0.5, y + sill * 0.5, z),
+			Vector3(STAIR_W, sill, 0.12), _wall)
+		_add_box("StairWin_Top_%d_%d" % [floor_index, int(face)],
+			Vector3(UNIT_W + STAIR_W * 0.5, y + (top + FLOOR_H) * 0.5, z),
+			Vector3(STAIR_W, FLOOR_H - top, 0.12), _wall)
+		_add_box("StairWin_PierL_%d_%d" % [floor_index, int(face)],
+			Vector3((UNIT_W + x1) * 0.5, y + (sill + top) * 0.5, z),
+			Vector3(x1 - UNIT_W, h, 0.12), _wall)
+		_add_box("StairWin_PierR_%d_%d" % [floor_index, int(face)],
+			Vector3((x2 + UNIT_W + STAIR_W) * 0.5, y + (sill + top) * 0.5, z),
+			Vector3(UNIT_W + STAIR_W - x2, h, 0.12), _wall)
+
+		var fz: float = z + face * 0.035
+		# 厚外框
+		_add_box("StairWin_FrameTop_%d_%d" % [floor_index, int(face)],
+			Vector3(cx, y + top - 0.045, fz), Vector3(w + 0.14, 0.09, 0.17), _stair_frame)
+		_add_box("StairWin_FrameBottom_%d_%d" % [floor_index, int(face)],
+			Vector3(cx, y + sill + 0.045, fz), Vector3(w + 0.14, 0.09, 0.17), _stair_frame)
+		_add_box("StairWin_FrameL_%d_%d" % [floor_index, int(face)],
+			Vector3(x1 + 0.045, y + sill + h * 0.5, fz), Vector3(0.09, h, 0.17), _stair_frame)
+		_add_box("StairWin_FrameR_%d_%d" % [floor_index, int(face)],
+			Vector3(x2 - 0.045, y + sill + h * 0.5, fz), Vector3(0.09, h, 0.17), _stair_frame)
+
+		# 竖向长条分格：3 列 × 4 行
+		for i in [1, 2]:
+			var mx := x1 + w * float(i) / 3.0
+			_add_box("StairWin_Mullion_%d_%d_%d" % [floor_index, int(face), i],
+				Vector3(mx, y + sill + h * 0.5, fz), Vector3(0.038, h - 0.10, 0.13), _stair_frame)
+		for j in [1, 2, 3]:
+			var my := y + sill + h * float(j) / 4.0
+			_add_box("StairWin_Transom_%d_%d_%d" % [floor_index, int(face), j],
+				Vector3(cx, my, fz), Vector3(w - 0.10, 0.036, 0.12), _stair_frame)
+
+		# 半通透老化玻璃，不投影硬阴影
+		_add_box("StairWin_Glass_%d_%d" % [floor_index, int(face)],
+			Vector3(cx, y + sill + h * 0.5, z + face * 0.01),
+			Vector3(w - 0.12, h - 0.12, 0.02), _stair_glass, false)
+
+		# 水泥窗台、窗楣；内挑窗台在楼梯间内侧可见。
+		_add_box("StairWin_Sill_%d_%d" % [floor_index, int(face)],
+			Vector3(cx, y + sill - 0.055, z + face * 0.105),
+			Vector3(w + 0.28, 0.11, 0.30), _concrete)
+		_add_box("StairWin_InnerSill_%d_%d" % [floor_index, int(face)],
+			Vector3(cx, y + sill - 0.045, z - face * 0.10),
+			Vector3(w + 0.22, 0.09, 0.22), _concrete)
+		_add_box("StairWin_Lintel_%d_%d" % [floor_index, int(face)],
+			Vector3(cx, y + top + 0.055, z + face * 0.035),
+			Vector3(w + 0.24, 0.11, 0.18), _concrete)
+
+		# 轻微水渍/风化，不形成大面积脏斑；贴在楼梯间内侧墙面。
+		for k in 3:
+			_add_box("StairWin_Stain_%d_%d_%d" % [floor_index, int(face), k],
+				Vector3(cx + (float(k) - 1.0) * 0.44, y + sill - 0.30, z - face * 0.055),
+				Vector3(0.055, 0.34, 0.012), _stain, false)
+
+	if floor_index == 0:
+		_add_box("Stair_Entrance", Vector3(UNIT_W + STAIR_W * 0.5, GROUND_Y + 1.05, -0.13),
+			Vector3(0.95, 2.10, 0.08), _frame)
+		_add_box("Stair_Step", Vector3(UNIT_W + STAIR_W * 0.5, GROUND_Y + 0.10, -0.65),
+			Vector3(1.70, 0.20, 0.90), _concrete)
+		_add_box("Stair_Canopy", Vector3(UNIT_W + STAIR_W * 0.5, GROUND_Y + 2.35, -0.55),
+			Vector3(1.65, 0.10, 0.90), _concrete)
 
 
 func _build_stair_facade(y: float, floor_index: int) -> void:
