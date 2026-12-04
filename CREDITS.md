@@ -317,6 +317,16 @@
 - 门把手、门板压条：项目内程序化材质，无外部贴图
 - 使用日期：2026-12-04
 
+## 室内门音效
+
+- 音效：**Door open close**
+  - 来源：https://pixabay.com/sound-effects/household-door-open-close-45475/
+  - Pixabay 上传者：freesound_community
+  - 原始作者：j-tap（Freesound）
+  - 许可：Pixabay Content License（可免费商用，无需署名）
+  - 使用方式：按前半段/后半段裁切为开门 `door_open.mp3` 与关门 `door_close.mp3`
+- 使用日期：2026-12-04
+
 ## 材质
 
 - 文件：`assets/textures/wall_plaster_*.png`（占位）

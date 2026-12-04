@@ -8,6 +8,8 @@ const WOOD_NORMAL := preload("res://assets/textures/pbr/Wood098/normal.jpg")
 const WOOD_ROUGH := preload("res://assets/textures/pbr/Wood098/rough.jpg")
 const INTERACT_CIRCLE := preload("res://assets/ui/interact_circle.png")
 const KEY_FONT := preload("res://assets/fonts/NotoSansSC-Bold.otf")
+const DOOR_OPEN_SOUND := preload("res://assets/audio/doors/door_open.mp3")
+const DOOR_CLOSE_SOUND := preload("res://assets/audio/doors/door_close.mp3")
 
 var _player: Node3D
 var _doors: Array[Dictionary] = []
@@ -97,12 +99,21 @@ func _add_door(node_name: String, hinge: Vector3, size: Vector3, offset: Vector3
 	_add_door_panels(body, size, offset, axis)
 	_add_handle(body, size, offset, axis)
 	var prompt := _add_prompt(body, size, offset, axis)
+	var audio := AudioStreamPlayer3D.new()
+	audio.name = node_name + "_Sound"
+	audio.stream = DOOR_OPEN_SOUND
+	audio.volume_db = -3.0
+	audio.unit_size = 2.0
+	audio.max_distance = 12.0
+	audio.position = Vector3(0, 1.1, 0)
+	body.add_child(audio)
 
 	var info := {
 		"body": body,
 		"offset": offset,
 		"prompt_point": body.to_global(offset),
 		"prompt": prompt,
+		"audio": audio,
 		"open_deg": open_deg,
 		"is_open": false,
 		"animating": false,
@@ -216,6 +227,9 @@ func _toggle_door(door: Dictionary) -> void:
 		return
 	var body := door["body"] as AnimatableBody3D
 	var opening := not bool(door["is_open"])
+	var audio := door["audio"] as AudioStreamPlayer3D
+	audio.stream = DOOR_OPEN_SOUND if opening else DOOR_CLOSE_SOUND
+	audio.play()
 	door["animating"] = true
 	var target := deg_to_rad(float(door["open_deg"])) if opening else 0.0
 	var tween := create_tween()
