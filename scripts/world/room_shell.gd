@@ -330,36 +330,36 @@ func _add_window_h(z: float, x1: float, x2: float, label: String) -> void:
 	# 窗框只做薄边，贴着墙体，不抢比例
 	var f := _material("frame")
 	_add_box(_openings, label + "_Frame_Top", Vector3(cx, SILL_H + h - 0.03, z),
-		Vector3(w + 0.08, 0.06, 0.08), f, false)
+		Vector3(w + 0.08, 0.06, 0.08), f, true)
 	_add_box(_openings, label + "_Frame_Bottom", Vector3(cx, SILL_H + 0.03, z),
-		Vector3(w + 0.08, 0.06, 0.08), f, false)
+		Vector3(w + 0.08, 0.06, 0.08), f, true)
 	_add_box(_openings, label + "_Frame_Left", Vector3(x1 + 0.03, cy, z),
-		Vector3(0.06, h, 0.08), f, false)
+		Vector3(0.06, h, 0.08), f, true)
 	_add_box(_openings, label + "_Frame_Right", Vector3(x2 - 0.03, cy, z),
-		Vector3(0.06, h, 0.08), f, false)
+		Vector3(0.06, h, 0.08), f, true)
 	_add_box(_openings, label + "_Frame_Center", Vector3(cx, cy, z),
-		Vector3(0.05, h, 0.08), f, false)
+		Vector3(0.05, h, 0.08), f, true)
 
 
 func _add_door_frame_h(z: float, x1: float, x2: float, label: String) -> void:
 	var f := _material("frame")
 	# 边框略微压进墙体与地面，避免与墙面/楼板共面闪烁。
 	_add_box(_openings, label + "_Frame_Left", Vector3(x1 + 0.035, DOOR_H * 0.5 + 0.015, z),
-		Vector3(0.08, DOOR_H - 0.03, 0.07), f, false)
+		Vector3(0.08, DOOR_H - 0.03, 0.07), f, true)
 	_add_box(_openings, label + "_Frame_Right", Vector3(x2 - 0.035, DOOR_H * 0.5 + 0.015, z),
-		Vector3(0.08, DOOR_H - 0.03, 0.07), f, false)
+		Vector3(0.08, DOOR_H - 0.03, 0.07), f, true)
 	_add_box(_openings, label + "_Frame_Top", Vector3((x1 + x2) * 0.5, DOOR_H - 0.04, z),
-		Vector3(x2 - x1, 0.08, 0.07), f, false)
+		Vector3(x2 - x1, 0.08, 0.07), f, true)
 
 
 func _add_door_frame_v(x: float, z1: float, z2: float, label: String) -> void:
 	var f := _material("frame")
 	_add_box(_openings, label + "_Frame_Left", Vector3(x, DOOR_H * 0.5 + 0.015, z1 + 0.035),
-		Vector3(0.07, DOOR_H - 0.03, 0.08), f, false)
+		Vector3(0.07, DOOR_H - 0.03, 0.08), f, true)
 	_add_box(_openings, label + "_Frame_Right", Vector3(x, DOOR_H * 0.5 + 0.015, z2 - 0.035),
-		Vector3(0.07, DOOR_H - 0.03, 0.08), f, false)
+		Vector3(0.07, DOOR_H - 0.03, 0.08), f, true)
 	_add_box(_openings, label + "_Frame_Top", Vector3(x, DOOR_H - 0.04, (z1 + z2) * 0.5),
-		Vector3(0.07, 0.08, z2 - z1), f, false)
+		Vector3(0.07, 0.08, z2 - z1), f, true)
 
 
 # ---------------- 承重柱 ----------------
@@ -399,10 +399,11 @@ func _build_lighting() -> void:
 	env.sky = sky
 	env.sky_rotation = Vector3.ZERO
 	env.background_energy_multiplier = 0.70
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_sky_contribution = 0.55
-	env.ambient_light_color = Color(0.48, 0.54, 0.62)
-	env.ambient_light_energy = 1.10
+	# 无窗墙面只吃偏冷的环境填充；暖色只由经过窗洞的太阳光产生。
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_sky_contribution = 0.0
+	env.ambient_light_color = Color(0.40, 0.46, 0.54)
+	env.ambient_light_energy = 1.25
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.tonemap_exposure = 1.05
@@ -414,6 +415,15 @@ func _build_lighting() -> void:
 	env.fog_aerial_perspective = 0.15
 	env.fog_sun_scatter = 0.18
 	env.fog_sky_affect = 0.0
+	# 体积雾只在楼梯间的 FogVolume 里生效；全局密度保持为零。
+	env.volumetric_fog_enabled = true
+	env.volumetric_fog_density = 0.001
+	env.volumetric_fog_anisotropy = 0.35
+	env.volumetric_fog_length = 32.0
+	env.volumetric_fog_detail_spread = 1.6
+	env.volumetric_fog_ambient_inject = 0.12
+	env.volumetric_fog_temporal_reprojection_enabled = true
+	env.volumetric_fog_temporal_reprojection_amount = 0.88
 	env.glow_enabled = true
 	env.glow_intensity = 0.22
 	env.glow_strength = 0.90
@@ -439,26 +449,32 @@ func _apply_shadow_settings() -> void:
 	if _sun != null:
 		var q := clampi(GameSettings.shadow_quality, 0, 3)
 		_sun.shadow_enabled = q > 0
-		_sun.shadow_opacity = 0.88
+		_sun.shadow_opacity = 1.0
+		# 两级级联兼顾近处接触和远处柔化，避免高分辨率多级阴影占用过大。
+		_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+		_sun.directional_shadow_max_distance = 45.0
+		_sun.directional_shadow_split_1 = 0.14
+		_sun.directional_shadow_blend_splits = true
+		_sun.light_angular_distance = 0.18
 		match q:
 			0:
-				_sun.shadow_blur = 0.3
+				_sun.shadow_blur = 0.25
 				_sun.shadow_bias = 0.08
 				_sun.shadow_normal_bias = 2.4
 			1:
-				_sun.shadow_blur = 0.8
-				_sun.shadow_bias = 0.06
-				_sun.shadow_normal_bias = 2.0
-			2:
-				_sun.shadow_blur = 1.4
-				_sun.shadow_bias = 0.045
-				_sun.shadow_normal_bias = 1.6
-			_:
-				_sun.shadow_blur = 2.2
+				_sun.shadow_blur = 0.40
 				_sun.shadow_bias = 0.035
-				_sun.shadow_normal_bias = 1.3
+				_sun.shadow_normal_bias = 1.1
+			2:
+				_sun.shadow_blur = 0.60
+				_sun.shadow_bias = 0.035
+				_sun.shadow_normal_bias = 0.85
+			_:
+				_sun.shadow_blur = 0.80
+				_sun.shadow_bias = 0.025
+				_sun.shadow_normal_bias = 0.65
 
-	# 室内主要光源是顶部 Omni；开启它们的阴影才能得到椅子脚、墙边、墙地的接触关系
+	# 不再有 Omni；阴影统一来自低角度太阳。
 	for child in _lights.get_children():
 		if child is OmniLight3D:
 			var omni := child as OmniLight3D
@@ -471,10 +487,14 @@ func _apply_shadow_settings() -> void:
 		var q := clampi(GameSettings.shadow_quality, 0, 3)
 		var strength := clampf(GameSettings.ssao_strength / 100.0, 0.0, 1.0)
 		_env.ssao_enabled = strength > 0.0
-		_env.ssao_intensity = clampf(strength * 5.0, 0.0, 4.0)
-		_env.ssao_radius = 0.50 + 0.06 * q
-		_env.ssao_power = 1.5
-		_env.ssao_light_affect = 0.55
+		# 更小半径 + 更高对比，强化墙角、踏步接缝和门框底部的接触暗部。
+		_env.ssao_intensity = clampf(2.0 + strength * 3.0, 2.0, 4.0)
+		_env.ssao_radius = 0.62 + 0.08 * q
+		_env.ssao_power = 1.65
+		_env.ssao_detail = 0.60
+		_env.ssao_horizon = 0.04
+		_env.ssao_sharpness = 0.98
+		_env.ssao_light_affect = 0.38
 
 
 func _add_omni(node_name: String, pos: Vector3, energy: float) -> void:

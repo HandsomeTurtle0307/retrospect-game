@@ -449,6 +449,25 @@ func _build_stair_well_v2() -> void:
 		_step_flight(f, y + 1.50, UNIT_W + 1.88, 9.60, 6.80, 1.50, 2)
 		_build_stair_rails(f, y)
 
+	# 只在楼梯间内部放低密度体积雾，让窗光形成淡淡的光柱。
+	_build_stair_volumetric_fog()
+
+
+func _build_stair_volumetric_fog() -> void:
+	var top := GROUND_Y + FLOORS * FLOOR_H
+	var fog := FogVolume.new()
+	fog.name = "Stair_VolumetricFog"
+	fog.shape = RenderingServer.FOG_VOLUME_SHAPE_BOX
+	fog.size = Vector3(STAIR_W - 0.04, top - GROUND_Y, 11.20)
+	fog.position = Vector3(UNIT_W + STAIR_W * 0.5, (GROUND_Y + top) * 0.5, 5.70)
+	var mat := FogMaterial.new()
+	mat.density = 0.018
+	mat.albedo = Color(0.54, 0.56, 0.60)
+	mat.emission = Color(0.0, 0.0, 0.0)
+	mat.height_falloff = 0.0
+	fog.material = mat
+	_exterior.add_child(fog)
+
 
 func _build_stair_side_walls(y: float) -> void:
 	# 侧墙上下连续，只在每层入户门 z=5.35–6.35 开 1m 门洞，并补门楣。
