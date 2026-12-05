@@ -17,6 +17,7 @@ var _arch: Node3D
 var _openings: Node3D
 var _structure: Node3D
 var _door_material: Material
+var _floor_material: Material
 
 
 func _ready() -> void:
@@ -29,6 +30,10 @@ func _ready() -> void:
 	for c in _openings.get_children():
 		if c is MeshInstance3D and c.name.begins_with("DoorFrame_Entry"):
 			_door_material = (c as MeshInstance3D).material_override
+			break
+	for c in _arch.get_children():
+		if c is MeshInstance3D and c.name == "Floor_Living_Oak":
+			_floor_material = (c as MeshInstance3D).material_override
 			break
 	_copies = Node3D.new()
 	_copies.name = "Unit_Whitebox_Copies"
@@ -63,6 +68,7 @@ func _make_unit(node_name: String, origin: Vector3, mirrored: bool) -> void:
 			unit.add_child(copy)
 
 	_add_closed_door(unit, origin, mirrored)
+	_add_door_floor(unit, mirrored)
 
 	# 每个户型补一整块地板碰撞；可见地面仍由复制出的房间地板组成。
 	var shape := BoxShape3D.new()
@@ -77,25 +83,39 @@ func _make_unit(node_name: String, origin: Vector3, mirrored: bool) -> void:
 	_collision.add_child(collider)
 
 
+func _add_door_floor(unit: Node3D, mirrored: bool) -> void:
+	# 抬高楼层与楼梯间之间补一个实体门槛台阶，避免门扇悬空或出现薄板。
+	if _door_material == null:
+		return
+	var step := MeshInstance3D.new()
+	step.name = "EntryThresholdStep"
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(0.24, 0.1545, 0.90)
+	step.mesh = mesh
+	step.material_override = _door_material
+	step.position = Vector3(UNIT_W - 0.12, 0.06725, 5.85)
+	unit.add_child(step)
+
+
 func _add_closed_door(unit: Node3D, origin: Vector3, mirrored: bool) -> void:
 	if _door_material == null:
 		return
 	var leaf := MeshInstance3D.new()
 	leaf.name = "EntryDoor_Closed"
 	var mesh := BoxMesh.new()
-	mesh.size = Vector3(0.055, 1.94, 0.85)
+	mesh.size = Vector3(0.055, 2.16, 0.85)
 	leaf.mesh = mesh
 	leaf.material_override = _door_material
-	leaf.position = Vector3(UNIT_W - 0.12, 1.13, 5.85)
+	leaf.position = Vector3(UNIT_W - 0.12, 1.02, 5.85)
 	unit.add_child(leaf)
 
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(0.08, 1.94, 0.86)
+	shape.size = Vector3(0.08, 2.16, 0.86)
 	var collider := CollisionShape3D.new()
 	collider.name = unit.name + "_DoorCollision"
 	collider.shape = shape
 	var x := UNIT_W - 0.12
 	if mirrored:
 		x = BUILD_W - (UNIT_W - 0.12)
-	collider.position = Vector3(x, origin.y + 1.13, 5.85)
+	collider.position = Vector3(x, origin.y + 1.02, 5.85)
 	_collision.add_child(collider)

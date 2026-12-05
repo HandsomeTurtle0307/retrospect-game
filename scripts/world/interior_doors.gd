@@ -32,6 +32,22 @@ func _ready() -> void:
 		_key_label = "F"
 	_make_materials()
 	_make_doors()
+	_add_entry_floor_patch()
+
+
+func _add_entry_floor_patch() -> void:
+	# 入户门洞下原本露出白色结构楼板，用同款木地板补到门线，避免视觉断层。
+	var source := get_parent().get_node_or_null("Architecture/Floor_Living_Oak") as MeshInstance3D
+	if source == null or source.material_override == null:
+		return
+	var patch := MeshInstance3D.new()
+	patch.name = "EntryFloorPatch"
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(0.24, 0.006, 0.90)
+	patch.mesh = mesh
+	patch.material_override = source.material_override
+	patch.position = Vector3(7.708, 0.0215, 5.85)
+	add_child(patch)
 
 
 func _make_materials() -> void:
@@ -59,17 +75,17 @@ func _make_materials() -> void:
 func _make_doors() -> void:
 	# 水平门洞：卧室门，铰链在左侧，向卧室内开。
 	_add_door("Door_Bedroom2", Vector3(2.58, 0.0, 3.66),
-		Vector3(0.84, 2.01, 0.045), Vector3(0.42, 1.035, 0.0), -90.0, "x")
+		Vector3(0.84, 2.02, 0.045), Vector3(0.42, 1.025, 0.0), -90.0, "x")
 	# 垂直门洞：卫生间、主卧、入户门，向房间/门厅内开。
 	_add_door("Door_Bathroom", Vector3(2.16, 0.0, 4.30),
-		Vector3(0.045, 2.01, 0.84), Vector3(0.0, 1.035, 0.42), 90.0, "z")
+		Vector3(0.045, 2.02, 0.84), Vector3(0.0, 1.025, 0.42), 90.0, "z")
 	_add_door("Door_Master", Vector3(3.58, 0.0, 6.45),
-		Vector3(0.045, 2.01, 0.84), Vector3(0.0, 1.035, 0.42), 90.0, "z")
+		Vector3(0.045, 2.02, 0.84), Vector3(0.0, 1.025, 0.42), 90.0, "z")
 	_add_door("Door_Entry", Vector3(7.708, 0.0, 5.40),
-		Vector3(0.045, 2.01, 0.84), Vector3(0.0, 1.035, 0.42), 90.0, "z")
+		Vector3(0.045, 2.02, 0.84), Vector3(0.0, 1.025, 0.42), 90.0, "z")
 	# 底层单元入口门，位于楼梯间北侧门洞。
 	_add_door("Door_UnitEntrance", Vector3(8.628, -12.0, -0.13),
-		Vector3(0.98, 2.08, 0.06), Vector3(0.49, 1.10, 0.0), 90.0, "x")
+		Vector3(0.98, 2.08, 0.06), Vector3(0.49, 1.08, 0.0), 90.0, "x")
 
 
 func _add_door(node_name: String, hinge: Vector3, size: Vector3, offset: Vector3,

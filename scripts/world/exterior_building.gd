@@ -394,7 +394,7 @@ func _build_stair_entrance_v2(y: float) -> void:
 	_add_box("StairEntrance_FrameTop", Vector3((x1 + x2) * 0.5, y + door_h - frame_w * 0.5, fz),
 		Vector3(x2 - x1, frame_w, 0.15), _stair_frame)
 	_add_box("StairEntrance_Threshold", Vector3((x1 + x2) * 0.5, y + 0.025, fz),
-		Vector3(x2 - x1, 0.05, 0.22), _concrete)
+		Vector3(x2 - x1, 0.05, 0.22), _concrete, false)
 
 
 func _build_stair_facade(y: float, floor_index: int) -> void:
@@ -431,17 +431,12 @@ func _build_stair_well_v2() -> void:
 		var y := GROUND_Y + f * FLOOR_H
 		_build_stair_side_walls(y)
 		_add_box("StairLobby_%d" % f,
-			Vector3(UNIT_W + STAIR_W * 0.5, y - 0.06, 3.50),
-			Vector3(STAIR_W - 0.18, 0.12, 6.60), _concrete)
+			Vector3(UNIT_W + STAIR_W * 0.5, y - 0.07, 3.50),
+			Vector3(STAIR_W, 0.12, 6.60), _concrete, false)
 		_add_collision_box("StairLobbyCol_%d" % f,
-			Vector3(UNIT_W + STAIR_W * 0.5, y - 0.06, 3.50),
-			Vector3(STAIR_W - 0.18, 0.12, 6.60))
-		_add_box("EntryThreshold_%d" % f,
-			Vector3(UNIT_W - 0.12, y - 0.015, 5.85),
-			Vector3(0.38, 0.07, 1.10), _concrete, false)
-		_add_collision_box("EntryThresholdCol_%d" % f,
-			Vector3(UNIT_W - 0.12, y - 0.015, 5.85),
-			Vector3(0.38, 0.07, 1.10))
+			Vector3(UNIT_W + STAIR_W * 0.5, y - 0.07, 3.50),
+			Vector3(STAIR_W, 0.12, 6.60))
+
 		_add_box("StairHalfLanding_%d" % f,
 			Vector3(UNIT_W + STAIR_W * 0.5, y + 1.48, 10.30),
 			Vector3(STAIR_W - 0.18, 0.14, 1.40), _concrete)
@@ -528,17 +523,12 @@ func _build_stair_well() -> void:
 
 		# 入户门后的楼层平台：门正前方留出完整通道，楼梯退到北侧。
 		_add_box("StairLobby_%d" % f,
-			Vector3(UNIT_W + STAIR_W * 0.5, y - 0.06, 6.80),
-			Vector3(STAIR_W - 0.18, 0.12, 4.00), _concrete)
+			Vector3(UNIT_W + STAIR_W * 0.5, y - 0.07, 6.80),
+			Vector3(STAIR_W, 0.12, 4.00), _concrete)
 		_add_collision_box("StairLobbyCol_%d" % f,
-			Vector3(UNIT_W + STAIR_W * 0.5, y - 0.06, 6.80),
-			Vector3(STAIR_W - 0.18, 0.12, 4.00))
-		_add_box("EntryThreshold_%d" % f,
-			Vector3(UNIT_W - 0.12, y - 0.015, 5.85),
-			Vector3(0.38, 0.07, 1.10), _concrete, false)
-		_add_collision_box("EntryThresholdCol_%d" % f,
-			Vector3(UNIT_W - 0.12, y - 0.015, 5.85),
-			Vector3(0.38, 0.07, 1.10))
+			Vector3(UNIT_W + STAIR_W * 0.5, y - 0.07, 6.80),
+			Vector3(STAIR_W, 0.12, 4.00))
+
 		_add_box("StairFloorLanding_%d" % f,
 			Vector3(UNIT_W + STAIR_W * 0.5, y - 0.02, 10.00),
 			Vector3(STAIR_W - 0.18, 0.14, 2.40), _concrete)
